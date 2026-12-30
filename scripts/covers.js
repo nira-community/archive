@@ -104,7 +104,7 @@ function loadCover(cover, book) {
 function jacket(book) {
   const cover = document.createElement("span");
   const index = book.cover ?? 0;
-  cover.className = "jacket";
+  cover.className = book.title.length > 36 ? "jacket compact" : "jacket";
   cover.style.setProperty("--paper", palettes[index % palettes.length]);
   cover.style.backgroundColor = "var(--paper)";
   cover.setAttribute("aria-hidden", "true");

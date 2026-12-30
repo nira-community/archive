@@ -3,6 +3,8 @@ name: Deploy Nira's Archive
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -21,22 +23,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validate public catalog and prepare site
-        shell: bash
-        run: |
-          node <<'NODE'
-          const fs = require("node:fs");
-          const readCatalog = require("./scripts/catalog.js");
-          const books = readCatalog(require("./data/books.json"));
-          console.log("Validated " + books.length + " public books.");
+      - uses: actions/cache@v5
+        with:
+          path: .catalog-cache
+          key: catalogs-${{ github.run_id }}
+          restore-keys: catalogs-
 
-          // Keep personal catalogs, local snapshots and tooling outside the artifact.
-          fs.mkdirSync("_site");
-          fs.mkdirSync("_site/data");
-          for (const path of ["index.html", "assets", "scripts", "data/books.json"]) {
-            fs.cpSync(path, "_site/" + path, { recursive: true });
-          }
-          NODE
+      - name: Test catalog merging
+        run: node --test scripts/catalog.test.cjs
+
+      - name: Sync contributors and build public site
+        run: node scripts/build.cjs --pages --check-links
 
       - uses: actions/upload-pages-artifact@v5
         with:

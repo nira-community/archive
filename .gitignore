@@ -1,2 +1,6 @@
 /drive.local.js
 /local/
+
+/scripts/catalog.local.js*
+/_site/
+/.catalog-cache/
