@@ -26,7 +26,7 @@ test("reject unsafe or malformed input", () => {
   for (const file of [
     "javascript:bad()",
     "http://insecure.example.org/a",
-    "https://other.example.org/a",
+    "https://user:secret@other.example.org/a",
     "//127.0.0.1/test",
     "",
   ])
@@ -80,4 +80,55 @@ test("search matches one source at a time and respects saved IDs and topics", ()
   assert.equal(findBooks(books, { query: "two EPUB", saved: new Set([books[0].id]) }).length, 1);
   assert.equal(findBooks(books, { saved: new Set() }).length, 0);
   assert.equal(findBooks(books, { topic: "Graphics" }).length, 0);
+});
+
+test("community books can link to sharing pages and named mirrors", () => {
+  const drive = "https://drive.google.com/file/d/FILE_ID/view?usp=sharing";
+  const pdf = "https://cdn.example.org/a.pdf?version=1";
+  const row = {
+    title: "A",
+    author: "B",
+    url: drive,
+    mirrors: [drive, pdf, { name: "Backup", url: "https://example.org/a.epub" }],
+  };
+  const [item] = readCatalog([row], { name: "Community", url: "./books.json" });
+  assert.equal(item.copies[0].url, drive);
+  assert.deepEqual(
+    item.copies.map((c) => [c.format, c.preview]),
+    [
+      ["WEB", false],
+      ["PDF", true],
+      ["EPUB", true],
+    ],
+  );
+  assert.equal(item.copies[2].name, "Backup");
+  assert.equal(readCatalog([{ ...row, format: "PDF" }], sources[0])[0].copies[0].preview, false);
+  for (const mirrors of ["bad", [null], ["javascript:bad()"], [{ file: "" }]]) {
+    assert.throws(() => readCatalog([{ ...row, mirrors }], sources[0]));
+  }
+});
+
+test("merge mirrors across catalogs without probing external hosts", async (t) => {
+  const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "nira-mirrors-"));
+  t.after(() => {
+    for (const name of fs.readdirSync(cacheDir)) fs.unlinkSync(path.join(cacheDir, name));
+    fs.rmdirSync(cacheDir);
+  });
+  const shared = "https://cdn.example.org/example.pdf";
+  const calls = [];
+  const fetch = async (url, method) => {
+    if (method === "HEAD") {
+      calls.push(url);
+      return 200;
+    }
+    return JSON.stringify([
+      { ...(url.includes("one.example") ? book : second), mirrors: [shared, "extra.pdf"] },
+    ]);
+  };
+  const result = await sync(sources, { check: true, cacheDir, fetch });
+  assert.equal(result.length, 1);
+  assert.equal(result[0].copies.length, 5);
+  assert.equal(calls.length, 4);
+  assert(!calls.includes(shared));
+  assert.equal(result[0].copies.find((c) => c.url === shared).status, "unchecked");
 });

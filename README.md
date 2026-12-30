@@ -1,12 +1,12 @@
 # Nira’s Archive
 
-A searchable collection of programming books hosted by contributors. [Add your collection](CONTRIBUTING.md).
+A searchable collection of programming books. [Add a link, mirror or hosted catalog](CONTRIBUTING.md).
 
 ## Run locally
 
 With Node.js 20 or later, run `node scripts/build.cjs` and open `index.html`. Run the command again to refresh the catalog.
 
-- `data/books.json` contains Nira’s books.
+- `data/books.json` lists community books and mirrors.
 - `data/sources.json` lists contributor catalogs.
 - `local/books.json` is for personal entries only.
 

@@ -33,8 +33,8 @@ async function remote(source, fetch, cacheDir) {
   }
 }
 
-async function checkLinks(books, fetch) {
-  const queue = books.flatMap((book) => book.copies);
+async function checkLinks(books, fetch, eligible) {
+  const queue = books.flatMap((book) => book.copies).filter((copy) => eligible.has(copy));
   // A denied HEAD or redirect does not prove the book is missing.
   async function worker() {
     while (queue.length) {
@@ -55,17 +55,26 @@ async function checkLinks(books, fetch) {
 
 async function sync(sources, { check = false, fetch = request, cacheDir = ".catalog-cache" } = {}) {
   const records = [];
+  const eligible = new Set();
   for (const source of sources) {
     const rows =
       source.url === "./books.json"
         ? parse(fs.readFileSync("data/books.json", "utf8"), source)
         : await remote(source, fetch, cacheDir);
     console.log(source.name + ": " + rows.length + " records");
+    // A remote catalog cannot instruct the build to probe arbitrary third parties.
+    if (check) {
+      const origin = source.url === "./books.json" ? null : new URL(source.url).origin;
+      for (const book of rows)
+        for (const copy of book.copies) {
+          if (!origin || new URL(copy.url).origin === origin) eligible.add(copy);
+        }
+    }
     records.push(...rows);
   }
   const books = merge(records);
   if (!books.length) throw new Error("No usable books. Refusing to replace the catalog.");
-  if (check) await checkLinks(books, fetch);
+  if (check) await checkLinks(books, fetch, eligible);
   return books;
 }
 module.exports = sync;

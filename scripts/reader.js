@@ -13,18 +13,19 @@ function showDetails(book) {
   dialog.querySelector(".by").textContent = book.author;
   dialog.querySelector(".summary").textContent = book.summary;
   picker.replaceChildren(
-    ...book.copies.map((copy, i) => new Option(copy.name + " · " + copy.format, i)),
+    ...book.copies.map((copy, i) => new Option(i + 1 + ". " + copy.name + " · " + copy.format, i)),
   );
   picker.hidden = book.copies.length === 1;
 
   function selectCopy() {
     const copy = book.copies[picker.selectedIndex];
     dialog.querySelector("small").textContent = book.topic + " · " + copy.format;
-    dialog.querySelector("#source-name").textContent =
-      copy.name + " · " + new URL(copy.url).hostname;
+    dialog.querySelector("#source-name").textContent = [
+      ...new Set([copy.name, new URL(copy.url).hostname]),
+    ].join(" · ");
     dialog.querySelector(".notice").textContent = linkStatus[copy.status] || "";
     link.href = copy.url;
-    link.textContent = copy.format === "WEB" ? "Read online ↗" : "Open source ↗";
+    link.textContent = copy.format === "WEB" ? "Open link ↗" : "Open source ↗";
     preview.hidden = !copy.preview || copy.format === "WEB" || copy.status === "missing";
     preview.textContent = copy.format === "EPUB" ? "Read EPUB text" : "Preview PDF";
     preview.onclick = () => openReader(copy);
