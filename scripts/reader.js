@@ -25,7 +25,7 @@ function showDetails(book) {
     ].join(" · ");
     dialog.querySelector(".notice").textContent = linkStatus[copy.status] || "";
     link.href = copy.url;
-    link.textContent = copy.format === "WEB" ? "Open link ↗" : "Open source ↗";
+    link.textContent = copy.format === "WEB" ? "Open link ↗" : "Downloads ↗";
     preview.hidden = !copy.preview || copy.format === "WEB" || copy.status === "missing";
     preview.textContent = copy.format === "EPUB" ? "Read EPUB text" : "Preview PDF";
     preview.onclick = () => openReader(copy);
