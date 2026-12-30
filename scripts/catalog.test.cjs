@@ -132,3 +132,11 @@ test("merge mirrors across catalogs without probing external hosts", async (t) =
   assert(!calls.includes(shared));
   assert.equal(result[0].copies.find((c) => c.url === shared).status, "unchecked");
 });
+
+test("search ISBNs with spaces, hyphens and prefixes", () => {
+  const books = indexBooks(readCatalog([book, second], sources[0]));
+  for (const query of ["9780306406157", "978-0-306-40615-7", "ISBN-13: 978 0 306 40615 7"]) {
+    assert.deepEqual(findBooks(books, { query }), [books[1]]);
+  }
+  assert.deepEqual(findBooks(books, { query: "0-306-40615-2" }), [books[0]]);
+});

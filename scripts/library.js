@@ -13,6 +13,8 @@ function indexBooks(records) {
 }
 
 function findBooks(books, { query = "", topic = "", sort = "", saved = null } = {}) {
+  const isbn = query.replace(/^isbn(?:-1[03])?:?\s*/i, "").replace(/[\s-]/g, "").toUpperCase();
+  if (/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(isbn)) query = isbn;
   const terms = query.toLowerCase().match(/\S+/g) || [];
   const matches = books.filter((book) => {
     if (saved && !saved.has(book.id)) return false;
