@@ -57,3 +57,27 @@ test("check links, prefer live copies and survive contributor outages", async ()
   for (const name of fs.readdirSync(cacheDir)) fs.unlinkSync(path.join(cacheDir, name));
   fs.rmdirSync(cacheDir);
 });
+
+const { indexBooks, findBooks } = require("./library.js");
+
+test("copy metadata only describes its host, format, preview and link health", () => {
+  const [item] = readCatalog([{ ...book, preview: false, extra: "ignored" }], sources[0]);
+  assert.deepEqual(item.copies[0], {
+    name: "One",
+    url: "https://one.example.org/library/books/notes.pdf",
+    format: "PDF",
+    preview: false,
+    status: "unchecked",
+  });
+});
+
+test("search matches one source at a time and respects saved IDs and topics", () => {
+  const books = indexBooks(
+    merge([...readCatalog([book], sources[0]), ...readCatalog([second], sources[1])]),
+  );
+  assert.equal(findBooks(books, { query: "NOTES one PDF" }).length, 1);
+  assert.equal(findBooks(books, { query: "one EPUB" }).length, 0);
+  assert.equal(findBooks(books, { query: "two EPUB", saved: new Set([books[0].id]) }).length, 1);
+  assert.equal(findBooks(books, { saved: new Set() }).length, 0);
+  assert.equal(findBooks(books, { topic: "Graphics" }).length, 0);
+});

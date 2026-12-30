@@ -1,0 +1,46 @@
+// Keep one searchable string per title and one per source. All source-specific
+// terms must match the same copy, even when an edition has several mirrors.
+function indexBooks(records) {
+  return records.map((book) => ({
+    ...book,
+    searchText: [book.title, book.author, book.topic, book.summary, book.isbn]
+      .join(" ")
+      .toLowerCase(),
+    sources: book.copies.map((copy) =>
+      [copy.name, copy.format, new URL(copy.url).hostname].join(" ").toLowerCase(),
+    ),
+  }));
+}
+
+function findBooks(books, { query = "", topic = "", sort = "", saved = null } = {}) {
+  const terms = query.toLowerCase().match(/\S+/g) || [];
+  const matches = books.filter((book) => {
+    if (saved && !saved.has(book.id)) return false;
+    if (topic && topic !== book.topic) return false;
+    if (!terms.length) return true;
+    return book.sources.some((source) =>
+      terms.every((term) => book.searchText.includes(term) || source.includes(term)),
+    );
+  });
+  if (sort) matches.sort((a, b) => a[sort].localeCompare(b[sort]));
+  return matches;
+}
+
+async function loadLibrary() {
+  if (location.protocol === "file:") {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "scripts/catalog.local.js";
+      script.onload = resolve;
+      script.onerror = () =>
+        reject(new Error("Run node scripts/build.cjs to prepare the local catalog."));
+      document.head.append(script);
+    });
+    return indexBooks(window.localBooks);
+  }
+  const response = await fetch("data/catalog.json", { cache: "no-cache" });
+  if (!response.ok) throw new Error("Could not load data/catalog.json (" + response.status + ").");
+  return indexBooks(await response.json());
+}
+
+if (typeof module !== "undefined") module.exports = { indexBooks, findBooks };

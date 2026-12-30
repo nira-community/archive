@@ -57,13 +57,11 @@ function readCatalog(rows, source) {
     const id = text("id") || link.href;
     if (seen.has(id)) fail("Duplicate ID or link.");
     seen.add(id);
-    const access = text("access").toLowerCase() || "open";
     const format =
       text("format").toUpperCase() ||
       link.pathname.match(/\.(pdf|epub)$/i)?.[1].toUpperCase() ||
       "WEB";
-    if (!["open", "restricted"].includes(access) || !["PDF", "EPUB", "WEB"].includes(format))
-      fail("Unknown access or format.");
+    if (!["PDF", "EPUB", "WEB"].includes(format)) fail("Unknown format.");
     const isbn = text("isbn").replace(/[\s-]/g, "").toUpperCase();
     if (isbn && !/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(isbn)) fail("Invalid ISBN.");
     let coverUrl = text("coverUrl");
@@ -78,7 +76,6 @@ function readCatalog(rows, source) {
       name: source.name,
       url: link.href,
       format,
-      access,
       preview: row.preview !== false,
       status: "unchecked",
     };

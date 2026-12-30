@@ -1,3 +1,56 @@
+const linkStatus = {
+  available: "Available at last check.",
+  missing: "Link unavailable at last check.",
+  unchecked: "Availability unverified.",
+};
+
+function showDetails(book) {
+  const dialog = document.querySelector("#detail");
+  const picker = dialog.querySelector("#source-picker");
+  const link = dialog.querySelector("a");
+  const preview = dialog.querySelector(".preview");
+  dialog.querySelector("h2").textContent = book.title;
+  dialog.querySelector(".by").textContent = book.author;
+  dialog.querySelector(".summary").textContent = book.summary;
+  picker.replaceChildren(
+    ...book.copies.map((copy, i) => new Option(copy.name + " · " + copy.format, i)),
+  );
+  picker.hidden = book.copies.length === 1;
+
+  function selectCopy() {
+    const copy = book.copies[picker.selectedIndex];
+    dialog.querySelector("small").textContent = book.topic + " · " + copy.format;
+    dialog.querySelector("#source-name").textContent =
+      copy.name + " · " + new URL(copy.url).hostname;
+    dialog.querySelector(".notice").textContent = linkStatus[copy.status] || "";
+    link.href = copy.url;
+    link.textContent = copy.format === "WEB" ? "Read online ↗" : "Open source ↗";
+    preview.hidden = !copy.preview || copy.format === "WEB" || copy.status === "missing";
+    preview.textContent = copy.format === "EPUB" ? "Read EPUB text" : "Preview PDF";
+    preview.onclick = () => openReader(copy);
+  }
+  picker.onchange = selectCopy;
+  selectCopy();
+  dialog.showModal();
+}
+
+// The ZIP library is only needed on the first EPUB preview.
+let zipReady;
+function loadZip() {
+  if (!zipReady) {
+    zipReady = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "scripts/vendor/fflate.js";
+      script.onload = resolve;
+      script.onerror = () => {
+        zipReady = undefined;
+        reject(new Error("Could not load the EPUB reader."));
+      };
+      document.head.append(script);
+    });
+  }
+  return zipReady;
+}
 // Render EPUB text as plain DOM text. Never inject contributor HTML, scripts or styles.
 const reader = document.querySelector("#reader");
 const frame = reader.querySelector("iframe");
@@ -75,6 +128,7 @@ async function openReader(copy) {
   const controller = new AbortController();
   active = controller;
   try {
+    await loadZip();
     const response = await fetch(copy.url, {
       signal: controller.signal,
       credentials: "omit",

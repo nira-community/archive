@@ -1,6 +1,6 @@
 # Host a collection
 
-Publish books you created or have permission to distribute. Credit authors, link to the original work when applicable and include license information in the summary. Keep private documents, access tokens and expiring links out of the public catalog.
+Publish books you created or have permission to distribute. Credit authors, link to the original work when applicable and include license information in the summary. Publish only shareable URLs. Each contributor manages permissions on their own host.
 
 ## 1. Publish books.json
 
@@ -24,7 +24,6 @@ Provide title, author and either file or url. Relative links resolve beside the 
 
 - Use a stable id unique to the catalog. Without one, the resolved URL is used.
 - Optional format is PDF, EPUB or WEB. The default follows the extension, otherwise WEB.
-- Optional access is open or restricted. Open is the default. Restricted links go to the host for authorization and are excluded from availability probes.
 - Optional isbn is a quoted ISBN-10 or ISBN-13 for this edition. Equal ISBNs group mirrors together. Omit it if unknown.
 - Optional fields include topic, summary, coverUrl and a fallback cover design number from 0 through 9.
 

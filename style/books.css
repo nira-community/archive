@@ -99,20 +99,11 @@ small {
   font-size: 13px;
   color: var(--accent);
 }
-.open {
-  color: var(--green);
-}
-.restricted {
+.meta small {
+  display: block;
+  margin-top: 6px;
   color: var(--muted);
-}
-.meta small:before {
-  display: inline-block;
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  margin: 0 7px 2px 0;
-  background: currentColor;
+  overflow-wrap: anywhere;
 }
 .bookmark {
   position: absolute;

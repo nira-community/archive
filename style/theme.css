@@ -14,7 +14,6 @@
   --page-w: 960px;
   --gutter: 56px;
   --radius: 0;
-  --green: #70c9a4;
   color-scheme: dark;
 }
 body.light {
@@ -25,6 +24,5 @@ body.light {
   --muted: #505962;
   --line: #d6dade;
   --accent: #105db6;
-  --green: #117455;
   color-scheme: light;
 }

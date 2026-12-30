@@ -18,9 +18,10 @@ try {
   const stored = JSON.parse(localStorage.getItem(key));
   if (Array.isArray(stored?.saved)) state = stored;
 } catch {}
+const saved = new Set(state.saved);
 function persist() {
   try {
-    localStorage.setItem(key, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify({ ...state, saved: [...saved] }));
   } catch {
     $("#count").textContent = "Session only";
   }
@@ -32,92 +33,45 @@ function theme() {
 }
 let books = [];
 const cards = new Map();
-let savedOnly = false,
-  access = "";
+let savedOnly = false;
 const search = $("input"),
   topic = $("#topic"),
   sort = $("#sort");
-function matchingCopies(book) {
-  return book.copies.filter((copy) => !access || copy.access === access);
-}
-
-function accessLabel(copy) {
-  return copy.format + " · " + (copy.access === "restricted" ? "Restricted" : "Open access");
-}
-
 function populateTopics() {
   for (const name of [...new Set(books.map((b) => b.topic))].sort())
     topic.add(new Option(name, name));
 }
 
-function details(book) {
-  const dialog = $("#detail");
-  const copies = matchingCopies(book);
-  const link = dialog.querySelector("a");
-  const preview = dialog.querySelector(".preview");
-  const picker = $("#source-picker");
-  dialog.querySelector("h2").textContent = book.title;
-  dialog.querySelector(".by").textContent = book.author;
-  dialog.querySelector(".summary").textContent = book.summary;
-  picker.replaceChildren(
-    ...copies.map((copy, i) => new Option(copy.name + " · " + copy.format, i)),
-  );
-  picker.hidden = copies.length === 1;
-
-  function selectCopy() {
-    const copy = copies[picker.selectedIndex];
-    dialog.querySelector("small").textContent = book.topic + " · " + accessLabel(copy);
-    $("#source-name").textContent = copy.name + " · " + new URL(copy.url).hostname;
-    const notes = [];
-    if (copy.status === "unchecked" && copy.access === "open")
-      notes.push("Availability unverified.");
-    if (copy.status === "missing") notes.push("Link unavailable at last check.");
-    if (copy.status === "available") notes.push("Available at last check.");
-    if (copy.access === "restricted") notes.push("Sign in or request permission at the source.");
-    dialog.querySelector(".notice").textContent = notes.join(" ");
-    link.href = copy.url;
-    link.textContent = copy.format === "WEB" ? "Read online ↗" : "Open source ↗";
-    preview.hidden =
-      !copy.preview ||
-      copy.format === "WEB" ||
-      copy.access === "restricted" ||
-      copy.status === "missing";
-    preview.textContent = copy.format === "EPUB" ? "Read EPUB text" : "Preview PDF";
-    preview.onclick = () => openReader(copy);
-  }
-  picker.onchange = selectCopy;
-  selectCopy();
-  dialog.showModal();
-}
 function card(book) {
   if (cards.has(book.id)) return cards.get(book.id);
   const item = $("#book-card").content.firstElementChild.cloneNode(true);
   const button = item.querySelector(".book");
   button.prepend(jacket(book));
-  button.onclick = () => details(book);
+  button.onclick = () => showDetails(book);
   item.querySelector("strong").textContent = book.title;
   item.querySelector(".author").textContent = book.author;
   const label = item.querySelector("small");
-  const copies = matchingCopies(book);
-  label.className = copies[0].access;
-  label.textContent = copies.length > 1 ? copies.length + " sources" : accessLabel(copies[0]);
+  const formats = [...new Set(book.copies.map((copy) => copy.format))].join(" / ");
+  label.textContent =
+    formats +
+    " · " +
+    (book.copies.length > 1 ? book.copies.length + " sources" : book.copies[0].name);
   const bookmark = item.querySelector(".bookmark");
   bookmark.innerHTML = icon("save");
   function updateBookmark() {
-    const saved = state.saved.includes(book.id);
-    bookmark.setAttribute("aria-label", (saved ? "Unsave " : "Save ") + book.title);
-    bookmark.setAttribute("aria-pressed", saved);
+    const selected = saved.has(book.id);
+    bookmark.setAttribute("aria-label", (selected ? "Unsave " : "Save ") + book.title);
+    bookmark.setAttribute("aria-pressed", selected);
   }
   updateBookmark();
   bookmark.onclick = () => {
-    const index = state.saved.indexOf(book.id);
-    if (index < 0) state.saved.push(book.id);
-    else state.saved.splice(index, 1);
+    if (!saved.delete(book.id)) saved.add(book.id);
     persist();
     updateBookmark();
     if (savedOnly) {
-      const next = item.nextElementSibling || item.previousElementSibling;
-      render();
+      const index = Array.prototype.indexOf.call(shelf.children, item);
+      render(index + 1);
+      const next = shelf.children[index] || shelf.lastElementChild;
       (next?.querySelector(".bookmark") || $("#empty button")).focus();
     }
   };
@@ -132,44 +86,50 @@ function setView(list) {
   $("#list").setAttribute("aria-pressed", list);
 }
 
-function render() {
-  const terms = search.value.trim().toLowerCase().split(/\s+/);
-  const results = books.filter((book) => {
-    return (
-      (!savedOnly || state.saved.includes(book.id)) &&
-      (!topic.value || topic.value === book.topic) &&
-      matchingCopies(book).some((copy) =>
-        terms.every((term) => book.searchText.includes(term) || copy.searchText.includes(term)),
-      )
-    );
+// Keep the initial DOM bounded even when contributors add large collections.
+const pageSize = 48;
+let results = [];
+const shelf = $("#shelf");
+const more = $("#more");
+
+function appendBooks() {
+  const start = shelf.childElementCount;
+  shelf.append(...results.slice(start, start + pageSize).map(card));
+  more.hidden = shelf.childElementCount >= results.length;
+}
+more.onclick = () => {
+  const start = shelf.childElementCount;
+  appendBooks();
+  shelf.children[start]?.querySelector(".book").focus({ preventScroll: true });
+};
+
+function render(keep = 0) {
+  results = findBooks(books, {
+    query: search.value,
+    topic: topic.value,
+    sort: sort.value,
+    saved: savedOnly ? saved : null,
   });
-  if (sort.value) results.sort((a, b) => a[sort.value].localeCompare(b[sort.value]));
+  shelf.replaceChildren();
+  do {
+    appendBooks();
+  } while (!more.hidden && shelf.childElementCount < keep);
+  $("#count").textContent = results.length + (results.length === 1 ? " book" : " books");
+  $("#empty").hidden = results.length > 0;
+  if (results.length) return;
+  const noSaved = savedOnly && !books.some((book) => saved.has(book.id));
+  $("#empty h2").textContent = noSaved ? "No saved books yet" : "No matches";
+  $("#empty p").textContent = noSaved
+    ? "Use the bookmark beside a title to save it here."
+    : "Try a different search or clear your filters.";
+}
+
+function reset(savedView) {
+  savedOnly = savedView;
   $("h1").textContent = savedOnly ? "Saved books" : "Programming books";
   $("#library").setAttribute("aria-pressed", !savedOnly);
   $("#saved").setAttribute("aria-pressed", savedOnly);
-  document
-    .querySelectorAll("[data-access]")
-    .forEach((el) => el.setAttribute("aria-pressed", el.dataset.access === access));
-  $("#shelf").replaceChildren(...results.map(card));
-  $("#count").textContent = results.length + (results.length === 1 ? " book" : " books");
-  $("#empty").hidden = !!results.length;
-  const noSaved = savedOnly && !books.some((book) => state.saved.includes(book.id));
-  const noPrivate = access === "restricted" && !books.some((b) => matchingCopies(b).length);
-  $("#empty h2").textContent = noSaved
-    ? "No saved books yet"
-    : noPrivate
-      ? "No restricted books yet"
-      : "No matches";
-  $("#empty p").textContent = noSaved
-    ? "Use the bookmark beside a title to save it here."
-    : noPrivate
-      ? "Books requiring permission from the host will appear here."
-      : "Try a different search or clear your filters.";
-}
-function reset(saved) {
-  savedOnly = saved;
-  if (access) cards.clear();
-  search.value = topic.value = access = "";
+  search.value = topic.value = "";
   render();
 }
 $("#theme").onclick = () => {
@@ -184,20 +144,12 @@ $("#about").onclick = () => $("#info").showModal();
 document
   .querySelectorAll(".close")
   .forEach((button) => (button.onclick = () => button.closest("dialog").close()));
-document.querySelectorAll("[data-access]").forEach(
-  (button) =>
-    (button.onclick = () => {
-      cards.clear();
-      access = button.dataset.access;
-      render();
-    }),
-);
 for (const id of ["grid", "list"])
   $("#" + id).onclick = () => {
     setView(id === "list");
     persist();
   };
-search.oninput = topic.onchange = sort.onchange = render;
+search.oninput = topic.onchange = sort.onchange = () => render();
 document.addEventListener("keydown", (event) => {
   if (
     event.key === "/" &&
@@ -210,40 +162,11 @@ document.addEventListener("keydown", (event) => {
     search.focus();
   }
 });
-function localSnapshot() {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "scripts/catalog.local.js";
-    script.onload = () => resolve(window.localBooks);
-    script.onerror = () => reject(new Error("Run node scripts/build.cjs to prepare the local catalog."));
-    document.head.append(script);
-  });
-}
-
 async function start() {
   theme();
   setView(state.list);
   try {
-    let records;
-    if (location.protocol === "file:") {
-      records = await localSnapshot();
-    } else {
-      const response = await fetch("data/catalog.json", { cache: "no-cache" });
-      if (!response.ok)
-        throw new Error("Could not load data/catalog.json (" + response.status + ").");
-      records = await response.json();
-    }
-    books = records;
-    for (const book of books) {
-      for (const copy of book.copies) {
-        copy.searchText = [copy.name, copy.format, new URL(copy.url).hostname]
-          .join(" ")
-          .toLowerCase();
-      }
-      book.searchText = [book.title, book.author, book.topic, book.summary, book.isbn]
-        .join(" ")
-        .toLowerCase();
-    }
+    books = await loadLibrary();
     populateTopics();
     render();
   } catch (error) {

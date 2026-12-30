@@ -18,17 +18,17 @@ The index groups identical URLs and matching ISBNs, including equivalent ISBN-10
 
 ## Publish
 
-In Settings → Pages select GitHub Actions. The workflow runs on main pushes, manual runs on main and daily at 04:17 UTC. It tests the merger, pulls registered catalogs, checks open links with HEAD and publishes a static data/catalog.json. Redirects, denied checks and timeouts remain unverified. HTTP 404 and 410 mark a missing link. Files are never downloaded by the link checker.
+In Settings → Pages select GitHub Actions. The workflow runs on main pushes, manual runs on main and daily at 04:17 UTC. It tests the merger, pulls registered catalogs, checks published links with HEAD and publishes a static data/catalog.json. Redirects, denied checks and timeouts remain unverified. HTTP 404 and 410 mark a missing link. Files are never downloaded by the link checker.
 
 A failed remote catalog can use a previous successful copy for seven days if the build cache is available. Otherwise that source is skipped. A broken built-in catalog or empty merged index stops the build. Remove the registry entry to exclude a source immediately on the next build.
 
 ## Personal use
 
-Optional **local/books.json** uses the same array format with absolute HTTPS links. Personal entries stay outside public sync and link checks. Never publish the working tree, local/, scripts/catalog.local.js or .catalog-cache/. Restricted is a label only. The host must enforce permissions. Browser bookmarks are device-local. ISBN cover requests go to Open Library.
+Optional **local/books.json** uses the same array format with absolute HTTPS links. Personal entries stay outside public sync and link checks. Never publish the working tree, local/, scripts/catalog.local.js or .catalog-cache/. Contributors control their own hosting permissions. Browser bookmarks are device-local. ISBN cover requests go to Open Library.
 
 ## Code map
 
 - scripts/build.cjs orchestrates local and Pages builds. catalog.js validates and merges. sync.cjs retrieves catalogs and checks availability. network.cjs limits outbound build requests.
-- scripts/archive.js handles filters, bookmarks and source selection. reader.js previews books. covers.js draws fallback jackets.
+- scripts/library.js loads and searches the index. scripts/archive.js manages the shelf and bookmarks. scripts/reader.js handles source selection and previews. covers.js draws fallback jackets.
 - style/ contains theme, layout and shelf CSS. assets/ contains site images.
 - scripts/vendor/ includes fflate 0.8.2 and its MIT license for browser EPUB decompression.

@@ -12,6 +12,7 @@ function prepareSite(books) {
     "style",
     "assets",
     "scripts/archive.js",
+    "scripts/library.js",
     "scripts/covers.js",
     "scripts/reader.js",
     "scripts/vendor",

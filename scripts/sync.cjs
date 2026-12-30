@@ -34,7 +34,7 @@ async function remote(source, fetch, cacheDir) {
 }
 
 async function checkLinks(books, fetch) {
-  const queue = books.flatMap((book) => book.copies).filter((copy) => copy.access === "open");
+  const queue = books.flatMap((book) => book.copies);
   // A denied HEAD or redirect does not prove the book is missing.
   async function worker() {
     while (queue.length) {

@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="style/theme.css" />
     <link rel="stylesheet" href="style/archive.css" />
     <link rel="stylesheet" href="style/books.css" />
-    <script defer src="scripts/vendor/fflate.js"></script>
+    <script defer src="scripts/library.js"></script>
     <script defer src="scripts/reader.js"></script>
     <script defer src="scripts/covers.js"></script>
     <script defer src="scripts/archive.js"></script>
@@ -57,12 +57,7 @@
           <option value="author">Author A–Z</option>
         </select>
       </div>
-      <div class="filters">
-        <div id="access" role="group" aria-label="Access">
-          <button data-access="" aria-pressed="true">All</button>
-          <button data-access="open">Open access</button>
-          <button data-access="restricted">Restricted</button>
-        </div>
+      <div class="results-bar">
         <span id="count" role="status"></span>
         <button
           class="icon"
@@ -81,6 +76,7 @@
       </div>
       <p id="catalog-error" role="alert" hidden></p>
       <section id="shelf" aria-label="Books"></section>
+      <button id="more" hidden>Show more books</button>
       <section hidden id="empty">
         <h2></h2>
         <p></p>
@@ -108,11 +104,6 @@
       <p>
         Nira’s Archive indexes programming books hosted by contributors. Each host controls its own
         files. Select a cover to see the details and reading options.
-      </p>
-      <p><strong>Open access</strong> books are free to read at the linked source.</p>
-      <p>
-        <strong>Restricted</strong> books require permission from the host. Sign in or request
-        access at the source.
       </p>
       <p>Saved books stay in this browser. Clearing site data removes the list.</p>
     </dialog>
