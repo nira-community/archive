@@ -29,7 +29,7 @@ async function remote(source, fetch, cacheDir) {
         console.warn("Ignoring invalid cache.");
       }
     }
-    return [];
+    return null;
   }
 }
 
@@ -56,11 +56,16 @@ async function checkLinks(books, fetch, eligible) {
 async function sync(sources, { check = false, fetch = request, cacheDir = ".catalog-cache" } = {}) {
   const records = [];
   const eligible = new Set();
+  let failed = false;
   for (const source of sources) {
     const rows =
       source.url === "./books.json"
         ? parse(fs.readFileSync("data/books.json", "utf8"), source)
         : await remote(source, fetch, cacheDir);
+    if (rows === null) {
+      failed = true;
+      continue;
+    }
     console.log(source.name + ": " + rows.length + " records");
     // A remote catalog cannot instruct the build to probe arbitrary third parties.
     if (check) {
@@ -73,7 +78,7 @@ async function sync(sources, { check = false, fetch = request, cacheDir = ".cata
     records.push(...rows);
   }
   const books = merge(records);
-  if (!books.length) throw new Error("No usable books. Refusing to replace the catalog.");
+  if (!books.length && failed) throw new Error("No usable books. Refusing to replace the catalog.");
   if (check) await checkLinks(books, fetch, eligible);
   return books;
 }

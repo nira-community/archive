@@ -119,6 +119,12 @@ function render(keep = 0) {
   $("#count").textContent = results.length + (results.length === 1 ? " book" : " books");
   $("#empty").hidden = results.length > 0;
   if (results.length) return;
+  if (!books.length) {
+    $("#empty h2").textContent = "No books yet";
+    $("#empty p").textContent = "Books will appear here when contributors add them.";
+    $("#empty button").hidden = true;
+    return;
+  }
   const noSaved = savedOnly && !books.some((book) => saved.has(book.id));
   $("#empty h2").textContent = noSaved ? "No saved books yet" : "No matches";
   $("#empty p").textContent = noSaved
