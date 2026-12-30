@@ -1,140 +1,177 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Books Archive · Nira’s Archive</title>
-    <link rel="icon" href="assets/fav.jpg" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap"
-    />
-    <link rel="stylesheet" href="style/theme.css" />
-    <link rel="stylesheet" href="style/archive.css" />
-    <link rel="stylesheet" href="style/books.css" />
-    <script defer src="scripts/library.js"></script>
-    <script defer src="scripts/reader.js"></script>
-    <script defer src="scripts/covers.js"></script>
-    <script defer src="scripts/archive.js"></script>
-  </head>
-  <body>
-    <header class="topbar">
-      <div class="wrap topbar-inner">
-        <a class="brand" href="./index.html"
-          ><img src="assets/fav.jpg" alt="" width="36" height="36" />Nira’s Archive</a
-        >
-        <nav aria-label="Main">
-          <button id="library" aria-pressed="true">Library</button>
-          <button id="saved" aria-pressed="false">Saved</button>
-          <button id="about">About</button>
-        </nav>
-        <a class="source-link" href="https://github.com/nira-community/archive">↗ Source</a>
-        <button
-          id="theme"
-          class="icon"
-          aria-label="Toggle light mode"
-          title="Toggle light mode"
-        ></button>
-      </div>
-    </header>
-    <main class="wrap">
-      <div class="shelf-heading">
-        <h1>Books Archive</h1>
-        <output id="count" aria-live="polite"></output>
-        <div class="view-switch" role="group" aria-label="Book layout">
-          <button
-            id="grid"
-            class="icon"
-            data-icon="grid"
-            aria-label="Grid view"
-            title="Grid view"
-            aria-pressed="true"
-          ></button>
-          <button
-            id="list"
-            class="icon"
-            data-icon="list"
-            aria-label="List view"
-            title="List view"
-            aria-pressed="false"
-          ></button>
-        </div>
-      </div>
-      <div class="tools">
-        <label class="search">
-          <span data-icon="search"></span>
-          <input
-            type="search"
-            placeholder="Search books, authors or sources"
-            aria-label="Search books"
-            aria-controls="shelf"
-          />
-          <kbd>/</kbd>
-        </label>
-        <select id="topic" aria-label="Topic">
-          <option value="">All topics</option>
-        </select>
-        <select id="sort" aria-label="Sort books">
-          <option value="">Featured</option>
-          <option value="title">Title A–Z</option>
-          <option value="author">Author A–Z</option>
-        </select>
-      </div>
-      <p id="catalog-error" role="alert" hidden></p>
-      <section id="shelf" aria-label="Books"></section>
-      <button id="more" hidden>Show more books</button>
-      <section hidden id="empty">
-        <h2></h2>
-        <p></p>
-        <button class="primary">Show all books</button>
-      </section>
-      <noscript>Enable JavaScript to browse the catalog.</noscript>
-    </main>
-    <footer class="footer">
-      <div class="wrap footer-inner">
-        <p>We’re a <strong>small archive</strong> dedicated to preserving programming books.</p>
-      </div>
-    </footer>
-    <template id="book-card">
-      <article>
-        <button class="book">
-          <span class="meta"><strong></strong><span class="author"></span><small></small></span>
-        </button>
-        <button class="icon bookmark"></button>
-      </article>
-    </template>
-    <dialog id="info">
-      <button class="icon close" data-icon="close" aria-label="Close"></button>
-      <h2>About Nira’s Archive</h2>
-      <p>
-        Nira’s Archive indexes programming books hosted by contributors. Each host controls its own
-        files. Select a cover to see the details and reading options.
-      </p>
-      <p>Saved books stay in this browser. Clearing site data removes the list.</p>
-      <a href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md"
-        >Contribute books ↗</a
-      >
-    </dialog>
-    <dialog id="detail">
-      <button class="icon close" data-icon="close" aria-label="Close"></button>
-      <small></small>
-      <h2></h2>
-      <p class="by"></p>
-      <p class="summary"></p>
-      <select id="source-picker" aria-label="Select a source"></select>
-      <p id="source-name"></p>
-      <p class="notice"></p>
-      <div class="actions">
-        <a class="primary" target="_blank" rel="noopener noreferrer"></a
-        ><button class="preview">Preview PDF</button>
-      </div>
-    </dialog>
-    <dialog id="reader">
-      <button class="icon close" data-icon="close" aria-label="Close"></button
-      ><a target="_blank" rel="noopener noreferrer">Downloads ↗</a>
-      <select hidden aria-label="EPUB section"></select>
-      <div class="chapter" hidden tabindex="0"></div>
-      <iframe hidden title="PDF preview" referrerpolicy="no-referrer" allowfullscreen></iframe>
-    </dialog>
-  </body>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Nira’s Archive</title>
+        <link rel="icon" href="assets/fav.jpg" />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap"
+        />
+        <link rel="stylesheet" href="style/theme.css" />
+        <link rel="stylesheet" href="style/archive.css" />
+        <link rel="stylesheet" href="style/books.css" />
+        <script defer src="scripts/library.js"></script>
+        <script defer src="scripts/reader.js"></script>
+        <script defer src="scripts/covers.js"></script>
+        <script defer src="scripts/archive.js"></script>
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="wrap topbar-inner">
+                <a class="brand" href="./index.html"
+                    ><img
+                        src="assets/fav.jpg"
+                        alt=""
+                        width="36"
+                        height="36"
+                    />Nira’s Archive</a
+                >
+                <nav aria-label="Main">
+                    <button id="library" aria-pressed="true">Library</button>
+                    <button id="saved" aria-pressed="false">Saved</button>
+                    <button id="about">About</button>
+                </nav>
+                <a
+                    class="source-link"
+                    href="https://github.com/nira-community/archive"
+                    >↗ Source</a
+                >
+                <button
+                    id="theme"
+                    class="icon"
+                    aria-label="Toggle light mode"
+                    title="Toggle light mode"
+                ></button>
+            </div>
+        </header>
+        <main class="wrap">
+            <div class="shelf-heading">
+                <h1>Books Archive</h1>
+                <output id="count" aria-live="polite"></output>
+                <div class="view-switch" role="group" aria-label="Book layout">
+                    <button
+                        id="grid"
+                        class="icon"
+                        data-icon="grid"
+                        aria-label="Grid view"
+                        title="Grid view"
+                        aria-pressed="true"
+                    ></button>
+                    <button
+                        id="list"
+                        class="icon"
+                        data-icon="list"
+                        aria-label="List view"
+                        title="List view"
+                        aria-pressed="false"
+                    ></button>
+                </div>
+            </div>
+            <div class="tools">
+                <label class="search">
+                    <span data-icon="search"></span>
+                    <input
+                        type="search"
+                        placeholder="Search books, authors or sources"
+                        aria-label="Search books"
+                        aria-controls="shelf"
+                    />
+                    <kbd>/</kbd>
+                </label>
+                <select id="topic" aria-label="Topic">
+                    <option value="">All topics</option>
+                </select>
+                <select id="sort" aria-label="Sort books">
+                    <option value="">Featured</option>
+                    <option value="title">Title A–Z</option>
+                    <option value="author">Author A–Z</option>
+                </select>
+            </div>
+            <p id="catalog-error" role="alert" hidden></p>
+            <section id="shelf" aria-label="Books"></section>
+            <button id="more" hidden>Show more books</button>
+            <section hidden id="empty">
+                <h2></h2>
+                <p></p>
+                <button class="primary">Show all books</button>
+            </section>
+            <noscript>Enable JavaScript to browse the catalog.</noscript>
+        </main>
+        <footer class="footer">
+            <div class="wrap footer-inner">
+                <p>
+                    We’re a <strong>small archive</strong> dedicated to
+                    preserving programming books.
+                </p>
+            </div>
+        </footer>
+        <template id="book-card">
+            <article>
+                <button class="book">
+                    <span class="meta"
+                        ><strong></strong><span class="author"></span
+                        ><small></small
+                    ></span>
+                </button>
+                <button class="icon bookmark"></button>
+            </article>
+        </template>
+        <dialog id="info">
+            <button
+                class="icon close"
+                data-icon="close"
+                aria-label="Close"
+            ></button>
+            <h2>About Nira’s Archive</h2>
+            <p>
+                Nira’s Archive indexes programming books hosted by contributors.
+                Each host controls its own files. Select a cover to see the
+                details and reading options.
+            </p>
+            <p>
+                Saved books stay in this browser. Clearing site data removes the
+                list.
+            </p>
+            <a
+                href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md"
+                >Contribute books ↗</a
+            >
+        </dialog>
+        <dialog id="detail">
+            <button
+                class="icon close"
+                data-icon="close"
+                aria-label="Close"
+            ></button>
+            <small></small>
+            <h2></h2>
+            <p class="by"></p>
+            <p class="summary"></p>
+            <select id="source-picker" aria-label="Select a source"></select>
+            <p id="source-name"></p>
+            <p class="notice"></p>
+            <div class="actions">
+                <a class="primary" target="_blank" rel="noopener noreferrer"></a
+                ><button class="preview">Preview PDF</button>
+            </div>
+        </dialog>
+        <dialog id="reader">
+            <button
+                class="icon close"
+                data-icon="close"
+                aria-label="Close"
+            ></button
+            ><a target="_blank" rel="noopener noreferrer">Downloads ↗</a>
+            <select hidden aria-label="EPUB section"></select>
+            <div class="chapter" hidden tabindex="0"></div>
+            <iframe
+                hidden
+                title="PDF preview"
+                referrerpolicy="no-referrer"
+                allowfullscreen
+            ></iframe>
+        </dialog>
+    </body>
 </html>

@@ -60,7 +60,8 @@ async function request(url, method) {
         const chunks = [];
         res.on("data", (chunk) => {
           length += chunk.length;
-          if (length > 2_000_000) res.destroy(new Error("Catalog exceeds 2 MB"));
+          if (length > 2_000_000)
+            res.destroy(new Error("Catalog exceeds 2 MB"));
           else chunks.push(chunk);
         });
         res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));

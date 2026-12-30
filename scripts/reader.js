@@ -13,21 +13,27 @@ function showDetails(book) {
   dialog.querySelector(".by").textContent = book.author;
   dialog.querySelector(".summary").textContent = book.summary;
   picker.replaceChildren(
-    ...book.copies.map((copy, i) => new Option(i + 1 + ". " + copy.name + " · " + copy.format, i)),
+    ...book.copies.map(
+      (copy, i) =>
+        new Option(i + 1 + ". " + copy.name + " · " + copy.format, i),
+    ),
   );
   picker.hidden = book.copies.length === 1;
 
   function selectCopy() {
     const copy = book.copies[picker.selectedIndex];
-    dialog.querySelector("small").textContent = book.topic + " · " + copy.format;
+    dialog.querySelector("small").textContent =
+      book.topic + " · " + copy.format;
     dialog.querySelector("#source-name").textContent = [
       ...new Set([copy.name, new URL(copy.url).hostname]),
     ].join(" · ");
     dialog.querySelector(".notice").textContent = linkStatus[copy.status] || "";
     link.href = copy.url;
     link.textContent = copy.format === "WEB" ? "Open link ↗" : "Downloads ↗";
-    preview.hidden = !copy.preview || copy.format === "WEB" || copy.status === "missing";
-    preview.textContent = copy.format === "EPUB" ? "Read EPUB text" : "Preview PDF";
+    preview.hidden =
+      !copy.preview || copy.format === "WEB" || copy.status === "missing";
+    preview.textContent =
+      copy.format === "EPUB" ? "Read EPUB text" : "Preview PDF";
     preview.onclick = () => openReader(copy);
   }
   picker.onchange = selectCopy;
@@ -60,7 +66,10 @@ const chapters = reader.querySelector("select");
 let active;
 
 function parseXml(bytes) {
-  const xml = new DOMParser().parseFromString(new TextDecoder().decode(bytes), "application/xml");
+  const xml = new DOMParser().parseFromString(
+    new TextDecoder().decode(bytes),
+    "application/xml",
+  );
   if (xml.querySelector("parsererror")) throw new Error("Invalid EPUB markup.");
   return xml;
 }
@@ -83,7 +92,10 @@ function showEpub(bytes) {
     [...pkg.querySelectorAll("manifest item")].map((item) => [
       item.id,
       decodeURIComponent(
-        new URL(item.getAttribute("href"), "https://book.invalid/" + root).pathname.slice(1),
+        new URL(
+          item.getAttribute("href"),
+          "https://book.invalid/" + root,
+        ).pathname.slice(1),
       ),
     ]),
   );
@@ -92,21 +104,27 @@ function showEpub(bytes) {
     .filter((path) => files[path]);
   if (!spine.length) throw new Error("No readable chapters.");
   chapters.replaceChildren(
-    ...spine.map((_, i) => new Option("Section " + (i + 1) + " of " + spine.length, i)),
+    ...spine.map(
+      (_, i) => new Option("Section " + (i + 1) + " of " + spine.length, i),
+    ),
   );
   chapters.hidden = false;
   function renderSection() {
     try {
       const xml = parseXml(files[spine[chapters.selectedIndex]]);
       const body = xml.querySelector("body");
-      body.querySelectorAll("script,style,iframe,object").forEach((node) => node.remove());
+      body
+        .querySelectorAll("script,style,iframe,object")
+        .forEach((node) => node.remove());
       body
         .querySelectorAll("br,p,h1,h2,h3,h4,h5,li,pre,tr,div")
         .forEach((node) => node.after("\n\n"));
       page.textContent =
-        body.textContent.trim() || "This section has no text. Choose another section.";
+        body.textContent.trim() ||
+        "This section has no text. Choose another section.";
     } catch {
-      page.textContent = "Cannot show this section. Try another section or open the source.";
+      page.textContent =
+        "Cannot show this section. Try another section or open the source.";
     }
     page.scrollTop = 0;
   }

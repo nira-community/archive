@@ -11,7 +11,8 @@ const palettes = [
   "#c2d887",
   "#b6bdfc",
 ];
-const repeat = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join("");
+const repeat = (count, draw) =>
+  Array.from({ length: count }, (_, i) => draw(i)).join("");
 
 function motif(number) {
   switch (number) {
@@ -52,9 +53,15 @@ function motif(number) {
           `<rect x="${30 + i * 5}" y="${7 + i * 4}" width="${140 - i * 10}" height="${120 - i * 8}" rx="22" transform="rotate(${i * 6} 100 67)"/>`,
       );
     case 6:
-      return repeat(13, (i) => `<circle cx="${95 + i * 3}" cy="67" r="${62 - i * 4}"/>`);
+      return repeat(
+        13,
+        (i) => `<circle cx="${95 + i * 3}" cy="67" r="${62 - i * 4}"/>`,
+      );
     case 7:
-      return repeat(14, (i) => `<path d="M0 ${i * 8}L100 ${132 - i * 10} 200 ${i * 8}"/>`);
+      return repeat(
+        14,
+        (i) => `<path d="M0 ${i * 8}L100 ${132 - i * 10} 200 ${i * 8}"/>`,
+      );
     case 8:
       return repeat(
         60,
@@ -73,7 +80,9 @@ function coverSources({ coverUrl, isbn }) {
     .replace(/[\s-]/g, "")
     .toUpperCase();
   if (/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(code)) {
-    sources.push(`https://covers.openlibrary.org/b/isbn/${code}-M.jpg?default=false`);
+    sources.push(
+      `https://covers.openlibrary.org/b/isbn/${code}-M.jpg?default=false`,
+    );
   }
   return sources;
 }

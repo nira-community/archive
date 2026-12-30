@@ -34,7 +34,9 @@ async function remote(source, fetch, cacheDir) {
 }
 
 async function checkLinks(books, fetch, eligible) {
-  const queue = books.flatMap((book) => book.copies).filter((copy) => eligible.has(copy));
+  const queue = books
+    .flatMap((book) => book.copies)
+    .filter((copy) => eligible.has(copy));
   // A denied HEAD or redirect does not prove the book is missing.
   async function worker() {
     while (queue.length) {
@@ -50,10 +52,14 @@ async function checkLinks(books, fetch, eligible) {
   }
   await Promise.all(Array.from({ length: 5 }, worker));
   const rank = { available: 0, unchecked: 1, missing: 2 };
-  for (const book of books) book.copies.sort((a, b) => rank[a.status] - rank[b.status]);
+  for (const book of books)
+    book.copies.sort((a, b) => rank[a.status] - rank[b.status]);
 }
 
-async function sync(sources, { check = false, fetch = request, cacheDir = ".catalog-cache" } = {}) {
+async function sync(
+  sources,
+  { check = false, fetch = request, cacheDir = ".catalog-cache" } = {},
+) {
   const records = [];
   const eligible = new Set();
   let failed = false;
@@ -69,16 +75,19 @@ async function sync(sources, { check = false, fetch = request, cacheDir = ".cata
     console.log(source.name + ": " + rows.length + " records");
     // A remote catalog cannot instruct the build to probe arbitrary third parties.
     if (check) {
-      const origin = source.url === "./books.json" ? null : new URL(source.url).origin;
+      const origin =
+        source.url === "./books.json" ? null : new URL(source.url).origin;
       for (const book of rows)
         for (const copy of book.copies) {
-          if (!origin || new URL(copy.url).origin === origin) eligible.add(copy);
+          if (!origin || new URL(copy.url).origin === origin)
+            eligible.add(copy);
         }
     }
     records.push(...rows);
   }
   const books = merge(records);
-  if (!books.length && failed) throw new Error("No usable books. Refusing to replace the catalog.");
+  if (!books.length && failed)
+    throw new Error("No usable books. Refusing to replace the catalog.");
   if (check) await checkLinks(books, fetch, eligible);
   return books;
 }

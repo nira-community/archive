@@ -10,7 +10,9 @@ function httpsUrl(value, base) {
     /^[\d.]+$/.test(url.hostname) ||
     /\.(localhost|local|internal)\.?$/i.test(url.hostname)
   ) {
-    throw new Error("Use a public HTTPS URL without credentials or custom ports.");
+    throw new Error(
+      "Use a public HTTPS URL without credentials or custom ports.",
+    );
   }
   return url;
 }
@@ -38,7 +40,8 @@ function readCopies(row, source, base, fail) {
   const links = new Map();
   for (const entry of [row, ...mirrors]) {
     const item = typeof entry === "string" ? { url: entry } : entry;
-    if (!item || typeof item !== "object" || Array.isArray(item)) fail("Invalid mirror.");
+    if (!item || typeof item !== "object" || Array.isArray(item))
+      fail("Invalid mirror.");
     const path = item.url ?? item.file;
     if (
       typeof path !== "string" ||
@@ -51,14 +54,17 @@ function readCopies(row, source, base, fail) {
     if (links.has(link.href)) continue;
     const extension = link.pathname.match(/\.(pdf|epub)$/i)?.[1].toUpperCase();
     const format =
-      item.format === undefined ? extension || "WEB" : String(item.format).toUpperCase();
+      item.format === undefined
+        ? extension || "WEB"
+        : String(item.format).toUpperCase();
     if (!["PDF", "EPUB", "WEB"].includes(format)) fail("Unknown format.");
     if (item.preview !== undefined && typeof item.preview !== "boolean")
       fail("preview must be true or false.");
     // A sharing page may be labelled PDF or EPUB without serving the file itself.
     const preview = format !== "WEB" && (item.preview ?? extension === format);
     const name = item.name ?? (entry === row ? source.name : link.hostname);
-    if (typeof name !== "string" || !name.trim() || name.length > 80) fail("Invalid source name.");
+    if (typeof name !== "string" || !name.trim() || name.length > 80)
+      fail("Invalid source name.");
     links.set(link.href, {
       name: name.trim(),
       url: link.href,
@@ -81,7 +87,8 @@ function readCatalog(rows, source) {
     }
     function text(key) {
       const value = row[key] ?? "";
-      if (typeof value !== "string" || value.length > 4096) fail("Invalid " + key);
+      if (typeof value !== "string" || value.length > 4096)
+        fail("Invalid " + key);
       return value.trim();
     }
     if (!row || typeof row !== "object") fail("Expected an object.");
@@ -93,15 +100,18 @@ function readCatalog(rows, source) {
     if (seen.has(id)) fail("Duplicate ID or link.");
     seen.add(id);
     const isbn = text("isbn").replace(/[\s-]/g, "").toUpperCase();
-    if (isbn && !/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(isbn)) fail("Invalid ISBN.");
+    if (isbn && !/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(isbn))
+      fail("Invalid ISBN.");
     let coverUrl = text("coverUrl");
     if (coverUrl && !(!base && /^assets\/[\w./-]+$/.test(coverUrl))) {
       const image = httpsUrl(coverUrl, base);
-      if (base && image.origin !== new URL(base).origin) fail("Use a same-origin cover.");
+      if (base && image.origin !== new URL(base).origin)
+        fail("Use a same-origin cover.");
       coverUrl = image.href;
     }
     const cover = row.cover ?? i % 10;
-    if (!Number.isInteger(cover) || cover < 0 || cover > 9) fail("Invalid cover number.");
+    if (!Number.isInteger(cover) || cover < 0 || cover > 9)
+      fail("Invalid cover number.");
     return {
       id: base ? source.url + "#" + id : id,
       title,
@@ -120,7 +130,10 @@ function readCatalog(rows, source) {
 function edition(isbn) {
   if (isbn.length !== 10) return isbn;
   const digits = "978" + isbn.slice(0, 9);
-  const sum = [...digits].reduce((n, d, i) => n + Number(d) * (i % 2 ? 3 : 1), 0);
+  const sum = [...digits].reduce(
+    (n, d, i) => n + Number(d) * (i % 2 ? 3 : 1),
+    0,
+  );
   return digits + ((10 - (sum % 10)) % 10);
 }
 

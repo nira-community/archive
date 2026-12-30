@@ -7,13 +7,21 @@ function indexBooks(records) {
       .join(" ")
       .toLowerCase(),
     sources: book.copies.map((copy) =>
-      [copy.name, copy.format, new URL(copy.url).hostname].join(" ").toLowerCase(),
+      [copy.name, copy.format, new URL(copy.url).hostname]
+        .join(" ")
+        .toLowerCase(),
     ),
   }));
 }
 
-function findBooks(books, { query = "", topic = "", sort = "", saved = null } = {}) {
-  const isbn = query.replace(/^isbn(?:-1[03])?:?\s*/i, "").replace(/[\s-]/g, "").toUpperCase();
+function findBooks(
+  books,
+  { query = "", topic = "", sort = "", saved = null } = {},
+) {
+  const isbn = query
+    .replace(/^isbn(?:-1[03])?:?\s*/i, "")
+    .replace(/[\s-]/g, "")
+    .toUpperCase();
   if (/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(isbn)) query = isbn;
   const terms = query.toLowerCase().match(/\S+/g) || [];
   const matches = books.filter((book) => {
@@ -21,7 +29,9 @@ function findBooks(books, { query = "", topic = "", sort = "", saved = null } = 
     if (topic && topic !== book.topic) return false;
     if (!terms.length) return true;
     return book.sources.some((source) =>
-      terms.every((term) => book.searchText.includes(term) || source.includes(term)),
+      terms.every(
+        (term) => book.searchText.includes(term) || source.includes(term),
+      ),
     );
   });
   if (sort) matches.sort((a, b) => a[sort].localeCompare(b[sort]));
@@ -35,13 +45,18 @@ async function loadLibrary() {
       script.src = "scripts/catalog.local.js";
       script.onload = resolve;
       script.onerror = () =>
-        reject(new Error("Run node scripts/build.cjs to prepare the local catalog."));
+        reject(
+          new Error("Run node scripts/build.cjs to prepare the local catalog."),
+        );
       document.head.append(script);
     });
     return indexBooks(window.localBooks);
   }
   const response = await fetch("data/catalog.json", { cache: "no-cache" });
-  if (!response.ok) throw new Error("Could not load data/catalog.json (" + response.status + ").");
+  if (!response.ok)
+    throw new Error(
+      "Could not load data/catalog.json (" + response.status + ").",
+    );
   return indexBooks(await response.json());
 }
 

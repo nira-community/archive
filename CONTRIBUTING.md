@@ -1,10 +1,33 @@
-# Contribute books
+# Contribute to Nira’s Archive
 
-Share only books you may distribute. Use stable, shareable HTTPS links without private credentials.
+Share only books you have permission to distribute. Use stable HTTPS links without private credentials.
 
-## Add a book or mirror
+| I want to… | Edit |
+| --- | --- |
+| [Add a book](#add-a-book) | [data/books.json](data/books.json) |
+| [Add a mirror](#add-a-mirror) | The existing book in [data/books.json](data/books.json) |
+| [Register a hosted catalog](#register-a-hosted-catalog) | [data/sources.json](data/sources.json) |
 
-No server needed. Edit [data/books.json](data/books.json) and open a pull request. Add a new entry or append links to an existing edition’s `mirrors` array.
+## Add a book
+
+You don’t need a server. A Google Drive or Dropbox sharing link works.
+
+1. Search the catalog for the title or ISBN. If the same edition is listed, [add a mirror](#add-a-mirror).
+2. Add this object inside the existing `[ ]` in `data/books.json`. Replace the example values and separate entries with commas.
+
+```json
+{
+  "title": "Systems Notes",
+  "author": "Example Author",
+  "url": "https://drive.google.com/file/d/FILE_ID/view"
+}
+```
+
+Only `title`, `author` and `url` are required. Add `topic` or `summary` to help readers find the book.
+
+## Add a mirror
+
+A mirror is another link to the **same edition**. Add `mirrors` to the existing entry or append to its current list. Use a plain URL or give the link a name.
 
 ```json
 {
@@ -13,29 +36,32 @@ No server needed. Edit [data/books.json](data/books.json) and open a pull reques
   "url": "https://drive.google.com/file/d/FILE_ID/view",
   "mirrors": [
     "https://example.org/notes.pdf",
-    { "name": "Backup", "url": "https://example.net/notes.epub" }
+    { "name": "EPUB mirror", "url": "https://example.net/notes.epub" }
   ]
 }
 ```
 
-Replace the example links. Only `title`, `author` and `url` are required. Sharing pages open at the provider. Direct PDF and EPUB links offer previews. Set `"preview": false` if the host blocks them.
+Sharing links open on the provider’s site. Direct PDF and EPUB links offer previews. Set `"preview": false` on a book or named mirror if its host blocks previews.
 
-## Find an ISBN and cover
+## ISBN and covers
 
-1. Check the book’s copyright page or [search Open Library](https://openlibrary.org/search) by title and author. Match the edition, year and format before copying the ISBN.
-2. Add the optional `isbn` field as a quoted ISBN-10 or ISBN-13. For example, the second edition of *Pro Git* in paperback uses `"isbn": "978-1-4842-0077-3"`. Leave it out if unsure. Matching ISBNs group mirrors together.
-3. The archive fetches the cover automatically. To check it, replace the digits in [this Open Library cover link](https://covers.openlibrary.org/b/isbn/9781484200773-M.jpg?default=false) with your ISBN without hyphens or spaces.
+- **Find the ISBN.** Check the copyright page or [search Open Library](https://openlibrary.org/search) by title and author. Match the edition, year and format.
+- **Add it as a string.** For example, the second edition of *Pro Git* in paperback uses `"isbn": "978-1-4842-0077-3"`. Matching ISBNs group copies together. Omit the field if unsure.
+- **Check the cover.** The archive looks it up automatically. To preview it, replace the ISBN in [this cover URL](https://covers.openlibrary.org/b/isbn/9781484200773-M.jpg?default=false) without spaces or hyphens.
+- **Override the cover.** Add an image to `assets/covers/` and set `"coverUrl": "assets/covers/notes.jpg"`. Hosted catalogs can use `"coverUrl": "covers/notes.jpg"` on their own host. If no image loads, the archive generates one.
 
-To override the cover, add `"coverUrl": "covers/notes.jpg"` and host the image beside your catalog in `covers/`. For this repository, use `assets/covers/notes.jpg`. If neither image loads, the archive generates a cover.
+## Register a hosted catalog
 
-## Host your own catalog
-
-Publish a JSON array of the same entries at a public HTTPS URL without redirects. Relative paths like `"file": "books/notes.pdf"` work alongside third-party links. Keep covers on the catalog host. Limit each catalog to 2 MB and 5,000 books.
-
-Add your catalog to [data/sources.json](data/sources.json) in a pull request.
+1. Publish a `books.json` array at a public HTTPS URL without redirects. Keep it within 2 MB and 5,000 books.
+2. Use the book format above. For files beside your catalog, you can replace `url` with a relative path such as `"file": "books/notes.pdf"`.
+3. Append this entry to `data/sources.json` using a unique name and your catalog URL.
 
 ```json
 { "name": "My Library", "url": "https://library.example.org/books.json" }
 ```
 
-Once merged, the daily build picks up edits to your hosted catalog.
+After your pull request is merged, the daily build picks up changes to your hosted catalog automatically.
+
+## Submit your change
+
+Check the links in a private browser window, then open a pull request. To validate locally, run `node scripts/build.cjs` and confirm the expected book count.

@@ -10,7 +10,9 @@ const icons = {
 };
 const icon = (name) =>
   `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
-document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 
 const heading = $("h1");
 const libraryTitle = heading.textContent;
@@ -53,16 +55,23 @@ function card(book) {
   item.querySelector("strong").textContent = book.title;
   item.querySelector(".author").textContent = book.author;
   const label = item.querySelector("small");
-  const formats = [...new Set(book.copies.map((copy) => copy.format))].join(" / ");
+  const formats = [...new Set(book.copies.map((copy) => copy.format))].join(
+    " / ",
+  );
   label.textContent =
     formats +
     " · " +
-    (book.copies.length > 1 ? book.copies.length + " sources" : book.copies[0].name);
+    (book.copies.length > 1
+      ? book.copies.length + " sources"
+      : book.copies[0].name);
   const bookmark = item.querySelector(".bookmark");
   bookmark.innerHTML = icon("save");
   function updateBookmark() {
     const selected = saved.has(book.id);
-    bookmark.setAttribute("aria-label", (selected ? "Unsave " : "Save ") + book.title);
+    bookmark.setAttribute(
+      "aria-label",
+      (selected ? "Unsave " : "Save ") + book.title,
+    );
     bookmark.setAttribute("aria-pressed", selected);
   }
   updateBookmark();
@@ -116,12 +125,14 @@ function render(keep = 0) {
   do {
     appendBooks();
   } while (!more.hidden && shelf.childElementCount < keep);
-  $("#count").textContent = results.length + (results.length === 1 ? " book" : " books");
+  $("#count").textContent =
+    results.length + (results.length === 1 ? " book" : " books");
   $("#empty").hidden = results.length > 0;
   if (results.length) return;
   if (!books.length) {
     $("#empty h2").textContent = "No books yet";
-    $("#empty p").textContent = "Books will appear here when contributors add them.";
+    $("#empty p").textContent =
+      "Books will appear here when contributors add them.";
     $("#empty button").hidden = true;
     return;
   }
@@ -151,7 +162,9 @@ $("#about").onclick = () => $("#info").showModal();
 
 document
   .querySelectorAll(".close")
-  .forEach((button) => (button.onclick = () => button.closest("dialog").close()));
+  .forEach(
+    (button) => (button.onclick = () => button.closest("dialog").close()),
+  );
 for (const id of ["grid", "list"])
   $("#" + id).onclick = () => {
     setView(id === "list");
