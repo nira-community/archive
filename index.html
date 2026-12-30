@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nira’s Archive · Programming books</title>
+    <title>Books Archive · Nira’s Archive</title>
     <link rel="icon" href="assets/fav.jpg" />
     <link
       rel="stylesheet"
@@ -38,16 +38,39 @@
       </div>
     </header>
     <main class="wrap">
-      <h1>Programming books</h1>
+      <div class="shelf-heading">
+        <h1>Books Archive</h1>
+        <output id="count" aria-live="polite"></output>
+        <div class="view-switch" role="group" aria-label="Book layout">
+          <button
+            id="grid"
+            class="icon"
+            data-icon="grid"
+            aria-label="Grid view"
+            title="Grid view"
+            aria-pressed="true"
+          ></button>
+          <button
+            id="list"
+            class="icon"
+            data-icon="list"
+            aria-label="List view"
+            title="List view"
+            aria-pressed="false"
+          ></button>
+        </div>
+      </div>
       <div class="tools">
-        <label class="search"
-          ><span data-icon="search"></span
-          ><input
+        <label class="search">
+          <span data-icon="search"></span>
+          <input
             type="search"
             placeholder="Search books, authors or sources"
             aria-label="Search books"
-          /><kbd>/</kbd></label
-        >
+            aria-controls="shelf"
+          />
+          <kbd>/</kbd>
+        </label>
         <select id="topic" aria-label="Topic">
           <option value="">All topics</option>
         </select>
@@ -56,23 +79,6 @@
           <option value="title">Title A–Z</option>
           <option value="author">Author A–Z</option>
         </select>
-      </div>
-      <div class="results-bar">
-        <span id="count" role="status"></span>
-        <button
-          class="icon"
-          id="grid"
-          data-icon="grid"
-          aria-label="Grid view"
-          title="Grid view"
-        ></button>
-        <button
-          class="icon"
-          id="list"
-          data-icon="list"
-          aria-label="List view"
-          title="List view"
-        ></button>
       </div>
       <p id="catalog-error" role="alert" hidden></p>
       <section id="shelf" aria-label="Books"></section>

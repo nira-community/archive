@@ -80,6 +80,7 @@ article {
   display: block;
   margin-top: 12px;
   padding-right: 26px;
+  overflow-wrap: anywhere;
 }
 .meta strong {
   color: var(--ink);
@@ -93,6 +94,7 @@ article {
   display: block;
   font-size: 14px;
   color: var(--muted);
+  line-height: 1.45;
   margin: 6px 0;
 }
 small {
@@ -101,6 +103,7 @@ small {
 }
 .meta small {
   display: block;
+  line-height: 1.4;
   margin-top: 6px;
   color: var(--muted);
   overflow-wrap: anywhere;
@@ -149,7 +152,7 @@ small {
     grid-template-columns: repeat(2, 1fr);
     gap: 26px 16px;
   }
-  strong {
+  .meta strong {
     font-size: 15px;
   }
   .author {

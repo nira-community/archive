@@ -12,6 +12,8 @@ const icon = (name) =>
   `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
 document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 
+const heading = $("h1");
+const libraryTitle = heading.textContent;
 const key = "nira.archive.v1";
 let state = { saved: [], light: false, list: false };
 try {
@@ -126,7 +128,7 @@ function render(keep = 0) {
 
 function reset(savedView) {
   savedOnly = savedView;
-  $("h1").textContent = savedOnly ? "Saved books" : "Programming books";
+  heading.textContent = savedOnly ? "Saved Books" : libraryTitle;
   $("#library").setAttribute("aria-pressed", !savedOnly);
   $("#saved").setAttribute("aria-pressed", savedOnly);
   search.value = topic.value = "";
