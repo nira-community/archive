@@ -1,0 +1,57 @@
+name: Deploy Nira's Archive
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate public catalog and prepare site
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const readCatalog = require("./scripts/catalog.js");
+          const books = readCatalog(require("./data/books.json"));
+          console.log("Validated " + books.length + " public books.");
+
+          // Keep personal catalogs, local snapshots and tooling outside the artifact.
+          fs.mkdirSync("_site");
+          fs.mkdirSync("_site/data");
+          for (const path of ["index.html", "assets", "scripts", "data/books.json"]) {
+            fs.cpSync(path, "_site/" + path, { recursive: true });
+          }
+          NODE
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

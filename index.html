@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Nira’s Archive · Programming books</title>
+        <link rel="icon" href="assets/fav.jpg" />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
+        />
+        <link rel="stylesheet" href="assets/style.css" />
+        <script defer src="scripts/catalog.js"></script>
+        <script defer src="scripts/covers.js"></script>
+        <script defer src="scripts/archive.js"></script>
+    </head>
+    <body>
+        <header>
+            <div class="wrap bar">
+                <a class="brand" href="./index.html"
+                    ><img src="assets/fav.jpg" alt="" width="36" height="36" />Nira’s
+                    Archive</a
+                >
+                <nav aria-label="Main">
+                    <button id="library" aria-pressed="true">Library</button>
+                    <button id="saved" aria-pressed="false">Saved</button>
+                    <button id="about">About</button>
+                </nav>
+                <button
+                    id="theme"
+                    class="icon"
+                    aria-label="Toggle light mode"
+                    title="Toggle light mode"
+                ></button>
+            </div>
+        </header>
+        <main class="wrap">
+            <h1>Programming books</h1>
+            <div class="tools">
+                <label class="search"
+                    ><span data-icon="search"></span
+                    ><input
+                        type="search"
+                        placeholder="Search by title, author or topic"
+                        aria-label="Search books"
+                    /><kbd>/</kbd></label
+                >
+                <select id="topic" aria-label="Topic">
+                    <option value="">All topics</option>
+                </select>
+                <select id="sort" aria-label="Sort books">
+                    <option value="">Featured</option>
+                    <option value="title">Title A–Z</option>
+                    <option value="author">Author A–Z</option>
+                </select>
+            </div>
+            <div class="filters">
+                <div id="access" role="group" aria-label="Access">
+                    <button data-access="" aria-pressed="true">All</button>
+                    <button data-access="open">Open access</button>
+                    <button data-access="restricted">Restricted</button>
+                </div>
+                <span id="count" role="status"></span>
+                <button
+                    class="icon"
+                    id="grid"
+                    data-icon="grid"
+                    aria-label="Grid view"
+                    title="Grid view"
+                ></button>
+                <button
+                    class="icon"
+                    id="list"
+                    data-icon="list"
+                    aria-label="List view"
+                    title="List view"
+                ></button>
+            </div>
+            <p id="catalog-error" role="alert" hidden></p>
+            <section id="shelf" aria-label="Books"></section>
+            <section hidden id="empty">
+                <h2></h2>
+                <p></p>
+                <button class="primary">Show all books</button>
+            </section>
+            <noscript>Enable JavaScript to browse the catalog.</noscript>
+        </main>
+        <footer class="wrap">
+            Nira’s Archive
+            <a href="https://github.com/nira-community/awesome-low-level"
+                >Awesome Low Level ↗</a
+            >
+        </footer>
+        <dialog id="info">
+            <button
+                class="icon close"
+                data-icon="close"
+                aria-label="Close"
+            ></button>
+            <h2>About Nira’s Archive</h2>
+            <p>
+                A small collection of programming books from the Nira community.
+                Select a cover to see the details and reading options.
+            </p>
+            <p>
+                <strong>Open access</strong> books are free to read at the
+                linked source.
+            </p>
+            <p>
+                <strong>Restricted</strong> books require permission from the
+                owner. Open Google Drive to sign in or request access.
+            </p>
+            <p>
+                Saved books stay in this browser. Clearing site data removes the
+                list.
+            </p>
+        </dialog>
+        <dialog id="detail">
+            <button
+                class="icon close"
+                data-icon="close"
+                aria-label="Close"
+            ></button>
+            <small></small>
+            <h2></h2>
+            <p class="by"></p>
+            <p class="summary"></p>
+            <p class="notice"></p>
+            <div class="actions">
+                <a class="primary" target="_blank" rel="noopener noreferrer"></a
+                ><button class="preview">Preview PDF</button>
+            </div>
+        </dialog>
+        <dialog id="reader">
+            <button
+                class="icon close"
+                data-icon="close"
+                aria-label="Close"
+            ></button
+            ><a target="_blank" rel="noopener noreferrer">Open in Drive ↗</a
+            ><iframe title="Google Drive PDF reader" allowfullscreen></iframe>
+        </dialog>
+    </body>
+</html>

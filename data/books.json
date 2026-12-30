@@ -1,0 +1,105 @@
+[
+  {
+    "id": "ostep",
+    "title": "Operating Systems: Three Easy Pieces",
+    "author": "Remzi H. Arpaci-Dusseau & Andrea C. Arpaci-Dusseau",
+    "topic": "Systems",
+    "summary": "Virtualization, concurrency and persistence explained through small experiments with operating systems.",
+    "cover": 0,
+    "access": "open",
+    "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/"
+  },
+  {
+    "id": "rust",
+    "isbn": "9781718504448",
+    "title": "The Rust Programming Language",
+    "author": "Steve Klabnik & Carol Nichols",
+    "topic": "Languages",
+    "summary": "Learn ownership, borrowing and traits by building a guessing game, a command-line tool and a web server.",
+    "cover": 1,
+    "access": "open",
+    "url": "https://doc.rust-lang.org/book/"
+  },
+  {
+    "id": "js",
+    "isbn": "9781718504103",
+    "title": "Eloquent JavaScript",
+    "author": "Marijn Haverbeke",
+    "topic": "Web",
+    "summary": "Explore JavaScript through interactive exercises, from functions and data structures to the browser and Node.js.",
+    "cover": 2,
+    "access": "open",
+    "url": "https://eloquentjavascript.net/"
+  },
+  {
+    "id": "net",
+    "title": "Beej’s Guide to Network Programming",
+    "author": "Brian “Beej” Hall",
+    "topic": "Networking",
+    "summary": "Build TCP and UDP clients and servers with the C sockets API.",
+    "cover": 3,
+    "access": "open",
+    "url": "https://beej.us/guide/bgnet/html/split/"
+  },
+  {
+    "id": "git",
+    "isbn": "9781484200773",
+    "title": "Pro Git",
+    "author": "Scott Chacon & Ben Straub",
+    "topic": "Tools",
+    "summary": "Move from everyday version control to branching strategies, distributed workflows and Git internals.",
+    "cover": 4,
+    "access": "open",
+    "url": "https://git-scm.com/book/en/v2"
+  },
+  {
+    "id": "python",
+    "title": "Think Python",
+    "author": "Allen B. Downey",
+    "topic": "Languages",
+    "summary": "Develop problem-solving skills with Python functions, recursion and object-oriented programming.",
+    "cover": 5,
+    "access": "open",
+    "url": "https://allendowney.github.io/ThinkPython/"
+  },
+  {
+    "id": "c",
+    "title": "Beej’s Guide to C Programming",
+    "author": "Brian “Beej” Hall",
+    "topic": "Languages",
+    "summary": "Work through pointers, memory allocation, structures and the C standard library.",
+    "cover": 6,
+    "access": "open",
+    "url": "https://beej.us/guide/bgc/html/split/"
+  },
+  {
+    "id": "nomicon",
+    "title": "The Rustonomicon",
+    "author": "The Rust Project Developers",
+    "topic": "Systems",
+    "summary": "A guide to unsafe Rust, memory layout, lifetimes and the invariants behind safe abstractions.",
+    "cover": 7,
+    "access": "open",
+    "url": "https://doc.rust-lang.org/nomicon/"
+  },
+  {
+    "id": "go",
+    "title": "Effective Go",
+    "author": "The Go Authors",
+    "topic": "Languages",
+    "summary": "Learn idiomatic Go through examples of interfaces, error handling and concurrency.",
+    "cover": 8,
+    "access": "open",
+    "url": "https://go.dev/doc/effective_go"
+  },
+  {
+    "id": "ts",
+    "title": "The TypeScript Handbook",
+    "author": "The TypeScript Team",
+    "topic": "Web",
+    "summary": "Explore type inference, narrowing, generics and the relationship between JavaScript and TypeScript.",
+    "cover": 9,
+    "access": "open",
+    "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+  }
+]
