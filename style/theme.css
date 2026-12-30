@@ -1,6 +1,7 @@
 :root {
   --bg: #0f1214;
   --bg-panel: #14181b;
+  --bg-raised: #181d21;
   --ink: #ffffffde;
   --ink-soft: #d4d4d4;
   --muted: #9a9a9a;
@@ -12,6 +13,8 @@
     "Outfit", "Noto Sans Tamil", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont,
     "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-xs: 0.8125rem;
+  --fs-s: 0.875rem;
   --page-w: 960px;
   --gutter: 56px;
   --radius: 0;
@@ -20,6 +23,7 @@
 body.light {
   --bg: #fafafa;
   --bg-panel: white;
+  --bg-raised: #f0f3f6;
   --ink: #16191c;
   --ink-soft: #252a30;
   --muted: #505962;
@@ -28,4 +32,15 @@ body.light {
   --accent-soft: #e4efff;
   --accent: #105db6;
   color-scheme: light;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+@media (max-width: 480px) {
+  :root {
+    --gutter: clamp(16px, 5.33vw, 20px);
+  }
 }
