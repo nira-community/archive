@@ -192,15 +192,16 @@ document.addEventListener("keydown", (event) => {
   ) {
     const links = [...shelf.querySelectorAll(".book")],
       i = links.indexOf(event.target.closest(".book"));
-    const width = links.filter(
-      (el) =>
-        el.getBoundingClientRect().top === links[0].getBoundingClientRect().top,
-    ).length;
+    const top = links[0].getBoundingClientRect().top;
+    const width = links.findIndex(
+      (link) => link.getBoundingClientRect().top !== top,
+    );
+    const columns = width < 0 ? links.length : width;
     const delta = {
       ArrowLeft: -1,
       ArrowRight: 1,
-      ArrowDown: width,
-      ArrowUp: -width,
+      ArrowDown: columns,
+      ArrowUp: -columns,
     };
     event.preventDefault();
     links[i + delta[event.key]]?.focus();

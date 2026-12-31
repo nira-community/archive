@@ -15,7 +15,8 @@ function downloadRow(copy, index, book) {
   const host = new URL(copy.url).hostname;
   const name = copy.name === host ? host : copy.name + " · " + host;
   row.querySelector("strong").textContent = name;
-  row.querySelector(".host span").textContent =
+  const note = row.querySelector(".host span");
+  note.textContent =
     copy.format +
     " · " +
     linkStatus[copy.status] +
@@ -24,16 +25,38 @@ function downloadRow(copy, index, book) {
   link.textContent = copy.format === "WEB" ? "Open link" : "Download";
   link.setAttribute(
     "aria-label",
-    link.textContent +
-      " " +
-      copy.format +
-      " from " +
-      name +
-      " (source " +
-      (index + 1) +
-      ")",
+    `${link.textContent} ${copy.format} from ${name} (source ${index + 1})`,
   );
-  decorateCopy(row, copy, book, index);
+
+  // Omit the full URL and any private query parameters from public reports.
+  const report = row.querySelector(".report");
+  const params = new URLSearchParams({
+    title: "Link report · " + book.id,
+    body: [
+      "Book: " + book.title + " (" + book.id + ")",
+      "Source: " + (index + 1) + " · " + host,
+      "Reason: broken / suspicious / incorrect edition / rights concern or removal",
+      "Details (omit private links and credentials):",
+    ].join("\n"),
+  });
+  report.href =
+    "https://github.com/nira-community/archive/issues/new?" + params;
+  report.setAttribute(
+    "aria-label",
+    "Report source " + (index + 1) + " on " + host,
+  );
+  note.dataset.status = copy.status;
+  if (copy.size)
+    note.prepend(
+      (copy.size / 1048576).toLocaleString(undefined, {
+        maximumFractionDigits: 2,
+      }) + " MiB · ",
+    );
+  if (copy.checkedAt && Date.now() - Date.parse(copy.checkedAt) > 7 * 86400000)
+    note.append(" Check overdue.");
+  if (copy.status === "blocked") link.remove();
+  else if (copy.sha256)
+    row.querySelector(".host").append(checksumControl(copy.sha256));
   return row;
 }
 

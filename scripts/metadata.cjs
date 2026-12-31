@@ -90,9 +90,7 @@ async function enrich(books, { fetch, cacheDir }) {
       fallbackAvailable &&
       book.isbn &&
       Date.now() < deadline &&
-      ((!entry?.author && !book.author) ||
-        (!entry?.title && !book.title) ||
-        (!entry && !book.language))
+      ((!entry?.author && !book.author) || (!entry?.title && !book.title))
     ) {
       try {
         const extra = await googleBooks(book.isbn, fetch);

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { readCatalog, merge } = require("../scripts/catalog.js");
-const { indexBooks, searchIndex, findBooks } = require("../scripts/library.js");
+const { indexBooks, findBooks } = require("../scripts/library.js");
 const { enrich, cacheCovers } = require("../scripts/metadata.cjs");
 const sync = require("../scripts/sync.cjs");
 const history = require("../scripts/history.cjs");
@@ -122,7 +122,7 @@ test("history ignores health changes and tracks link changes", (t) => {
     ["added", "updated", "removed"],
   );
 });
-test("indexed search matches plain search", () => {
+test("search matches metadata and sources across a larger catalog", () => {
   const books = indexBooks(
     readCatalog(
       Array.from({ length: 201 }, (_, i) => ({
@@ -134,18 +134,8 @@ test("indexed search matches plain search", () => {
       source,
     ),
   );
-  const indexed = books.slice();
-  indexed.postings = searchIndex(books);
-  for (const query of [
-    "book 201",
-    "book 20 press",
-    "example.org pdf",
-    "1",
-    "missing",
-    "200",
-  ])
-    assert.deepEqual(
-      findBooks(indexed, { query }),
-      findBooks(books, { query }),
-    );
+  assert.equal(findBooks(books, { query: "book 20 press" }).length, 3);
+  assert.equal(findBooks(books, { query: "example.org pdf" }).length, 201);
+  assert.equal(findBooks(books, { query: "missing" }).length, 0);
+  assert.equal(findBooks(books, { query: "200" })[0].title, "Book 200");
 });

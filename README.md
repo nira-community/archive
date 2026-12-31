@@ -1,6 +1,6 @@
 # Nira’s Archive
 
-A small community catalog of programming books, with a focus on older editions. We help readers find authorized copies and keep useful links from disappearing.
+We help preserve knowledge from older programming books by keeping a catalog of editions and links. The files stay with their hosts. [How we approach access and copyright](https://nira-community.github.io/archive/index.html?about).
 
 [Browse the archive](https://nira-community.github.io/archive/) · [Contribute a book](CONTRIBUTING.md) · [Report a problem](SECURITY.md)
 

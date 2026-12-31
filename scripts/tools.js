@@ -1,36 +1,3 @@
-// Keep reports free of private links, query strings and local file paths.
-function decorateCopy(row, copy, book, index) {
-  const report = row.querySelector(".report");
-  const host = new URL(copy.url).hostname;
-  const params = new URLSearchParams({
-    title: "Link report · " + book.id,
-    body: [
-      "Book: " + book.id,
-      "Source: " + (index + 1) + " · " + host,
-      "Reason: broken / suspicious / incorrect edition",
-      "Details (omit private links and credentials):",
-    ].join("\n"),
-  });
-  report.href =
-    "https://github.com/nira-community/archive/issues/new?" + params;
-  report.setAttribute(
-    "aria-label",
-    "Report source " + (index + 1) + " on " + host,
-  );
-  const note = row.querySelector(".host span");
-  note.dataset.status = copy.status;
-  if (copy.size)
-    note.prepend(
-      (copy.size / 1048576).toLocaleString(undefined, {
-        maximumFractionDigits: 2,
-      }) + " MiB · ",
-    );
-  if (copy.checkedAt && Date.now() - Date.parse(copy.checkedAt) > 7 * 86400000)
-    note.append(" Check overdue.");
-  if (copy.status === "blocked") row.querySelector(".primary").remove();
-  else if (copy.sha256)
-    row.querySelector(".host").append(checksumControl(copy.sha256));
-}
 function checksumControl(expected) {
   const details = document.createElement("details");
   const summary = document.createElement("summary");

@@ -1,8 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { registry, readCatalog } = require("./catalog.js");
-const { indexBooks, searchIndex } = require("./library.js");
-const { hash, write, read } = require("./cache.cjs");
+const { write, read } = require("./cache.cjs");
 const { enrich, cacheCovers } = require("./metadata.cjs");
 const updateHistory = require("./history.cjs");
 const request = require("./network.cjs");
@@ -32,16 +31,7 @@ async function prepareSite(books, options) {
   for (const file of files)
     fs.cpSync(file, path.join("_site", file), { recursive: true });
   await cacheCovers(books, { ...options, output: "_site" });
-  const records = indexBooks(books);
-  if (records.length >= 200) {
-    const version = hash(JSON.stringify(records));
-    records[0].indexVersion = version;
-    write("_site/data/search.json", {
-      version,
-      postings: searchIndex(records),
-    });
-  }
-  write("_site/data/catalog.json", records);
+  write("_site/data/catalog.json", books);
 }
 
 function refreshLocal(books) {
@@ -58,7 +48,7 @@ function refreshLocal(books) {
   if (local.some((book) => !book.title || !book.author))
     throw Error("Personal books need title and author for offline use.");
   const snapshot = "scripts/catalog.local.js";
-  const json = JSON.stringify(indexBooks([...local, ...books]));
+  const json = JSON.stringify([...local, ...books]);
   fs.writeFileSync(
     snapshot + ".tmp",
     "// Generated locally. Never publish.\nwindow.localBooks = JSON.parse(" +
@@ -86,8 +76,8 @@ async function build() {
   for (const book of books)
     if (book.coverUrl.startsWith("assets/")) checkLocal(book.coverUrl);
   await enrich(books, options);
-  const path = options.cacheDir + "/added.json",
-    added = read(path, {}),
+  const addedFile = options.cacheDir + "/added.json",
+    added = read(addedFile, {}),
     today = new Date().toISOString();
   if (!Object.keys(added).length) {
     for (const event of read(options.cacheDir + "/history.json", {}).events ||
@@ -95,7 +85,7 @@ async function build() {
       if (event.action === "added") added[event.id] ??= event.time;
   }
   for (const book of books) book.addedAt = added[book.id] ??= today;
-  write(path, added);
+  write(addedFile, added);
   console.log(books.length + " public books.");
   if (process.argv.includes("--pages")) {
     await prepareSite(

@@ -55,7 +55,6 @@ async function sync(
 ) {
   const records = [];
   const policy = await domainPolicy(cacheDir, check && fetch === request);
-  let failed = false;
   for (const source of sources) {
     if (
       source.url !== "./books.json" &&
@@ -66,10 +65,10 @@ async function sync(
       source.url === "./books.json"
         ? parse(fs.readFileSync("data/books.json", "utf8"), source)
         : await remote(source, fetch, cacheDir, strict);
-    if (rows === null) {
-      failed = true;
-      continue;
-    }
+    if (rows === null)
+      throw Error(
+        "No recent backup for " + source.name + ". Keeping the last catalog.",
+      );
     console.log(source.name + ": " + rows.length + " records");
     for (const book of rows)
       if (
@@ -82,10 +81,6 @@ async function sync(
     records.push(...rows);
   }
   const books = merge(records);
-  if (failed)
-    throw new Error(
-      "Source unavailable without a recent backup. Keeping the last catalog.",
-    );
   await checkLinks(books, { fetch, cacheDir, check, policy });
   return books;
 }

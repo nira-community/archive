@@ -77,11 +77,12 @@ async function check(browser, width) {
     await page.locator(".download-actions .primary").count(),
     sample.copies.filter((c) => c.status !== "blocked").length,
   );
-  assert.ok(
-    (await page.locator(".report").first().getAttribute("href")).includes(
-      "issues/new",
-    ),
+  const report = new URL(
+    await page.locator(".report").first().getAttribute("href"),
   );
+  assert.equal(report.pathname, "/nira-community/archive/issues/new");
+  assert.match(report.searchParams.get("body"), /rights concern or removal/);
+  assert.ok(!report.searchParams.get("body").includes(sample.copies[0].url));
   await page.click(".host summary");
   await page.setInputFiles("input[type=file]", {
     name: "test",
@@ -100,6 +101,7 @@ async function check(browser, width) {
   await page.reload();
   await page.getByRole("heading", { name: "About Nira’s Archive" }).waitFor();
   await fits();
+  await page.getByRole("heading", { name: "Access and copyright" }).waitFor();
   await page.click(".guide .primary");
   assert.ok(page.url().endsWith("?contribute"));
   await page.waitForSelector(".guide");

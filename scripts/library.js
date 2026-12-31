@@ -24,17 +24,6 @@ function indexBooks(records) {
   }));
 }
 
-// Posting lists narrow substring searches without changing final match semantics.
-function searchIndex(books) {
-  const postings = Object.create(null);
-  books.forEach((book, index) => {
-    const text = [book.searchText, ...book.sources].join(" ");
-    const keys = new Set();
-    for (let i = 0; i + 3 <= text.length; i++) keys.add(text.slice(i, i + 3));
-    for (const key of keys) (postings[key] ??= []).push(index);
-  });
-  return postings;
-}
 function findBooks(
   books,
   { query = "", topic = "", sort = "", saved = null } = {},
@@ -45,18 +34,7 @@ function findBooks(
     .toUpperCase();
   if (/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(isbn)) query = isbn;
   const terms = query.toLowerCase().match(/\S+/g) || [];
-  let candidates = books;
-  if (books.postings) {
-    let best;
-    for (const term of terms)
-      for (let i = 0; i + 3 <= term.length; i++) {
-        const hits = books.postings[term.slice(i, i + 3)];
-        if (!hits) return [];
-        if (!best || hits.length < best.length) best = hits;
-      }
-    if (best) candidates = best.map((i) => books[i]);
-  }
-  const matches = candidates.filter((book) => {
+  const matches = books.filter((book) => {
     if (saved && !saved.has(book.id)) return false;
     if (topic && topic !== book.topic) return false;
     if (!terms.length) return true;
@@ -84,30 +62,14 @@ async function loadLibrary() {
         );
       document.head.append(script);
     });
-    return window.localBooks;
+    return indexBooks(window.localBooks);
   }
   const response = await fetch("data/catalog.json", { cache: "no-cache" });
   if (!response.ok)
     throw new Error(
       "Could not load data/catalog.json (" + response.status + ").",
     );
-  const records = await response.json();
-  if (
-    records[0]?.indexVersion &&
-    !new URLSearchParams(location.search).has("book")
-  ) {
-    try {
-      const index = await (
-        await fetch("data/search.json", { cache: "no-cache" })
-      ).json();
-      if (index.version === records[0].indexVersion)
-        records.postings = index.postings;
-    } catch {
-      /* Search still works without the optional index. */
-    }
-  }
-  return records;
+  return indexBooks(await response.json());
 }
 
-if (typeof module !== "undefined")
-  module.exports = { indexBooks, findBooks, searchIndex };
+if (typeof module !== "undefined") module.exports = { indexBooks, findBooks };
