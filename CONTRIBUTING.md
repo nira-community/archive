@@ -18,11 +18,17 @@ You don’t need a server. A Google Drive or Dropbox sharing link works.
 ```json
 {
   "isbn": "9781484200773",
+  "topic": "Tools",
+  "format": "PDF",
   "url": "https://drive.google.com/file/d/FILE_ID/view"
 }
 ```
 
+Only `isbn` and `url` are needed when the lookup succeeds. Include `topic` for filtering and `format` for sharing links that hide the file extension.
+
 Open Library fills in the title, author, publisher, year and cover when available. Your values take priority. If there’s no ISBN or the lookup fails, include `title` and `author` as in the mirror example.
+
+Set `name` on a book to label its link. The default is the source name in [data/sources.json](data/sources.json). Put any corrections directly in the book entry in `data/books.json`.
 
 Changing the URL keeps bookmarks intact. Without an ISBN, the title, author and year determine the book ID. Set a unique `id` from the start if those fields may change.
 
