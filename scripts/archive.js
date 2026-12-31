@@ -4,7 +4,6 @@ const icons = {
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   list: "M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12",
   save: "M5 3h14v18l-7-5-7 5z",
-  close: "M5 5l14 14M19 5L5 19",
   sun: "M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0",
   moon: "M20 15A9 9 0 0 1 9 3a9.4 9.4 0 1 0 11 12Z",
 };
@@ -16,7 +15,7 @@ document
 
 const params = new URLSearchParams(location.search);
 const bookId = params.get("book");
-const contributing = params.has("contribute");
+const guide = ["about", "contribute"].find((name) => params.has(name));
 const heading = $("h1");
 const libraryTitle = heading.textContent;
 const key = "nira.archive.v1";
@@ -52,13 +51,8 @@ const search = $("input"),
   topic = $("#topic"),
   sort = $("#sort");
 function populateTopics() {
-  for (const field of ["topic", "publisher", "year", "language"]) {
-    const values = [
-      ...new Set(books.map((b) => b[field]).filter(Boolean)),
-    ].sort();
-    for (const value of field === "year" ? values.reverse() : values)
-      $("#" + field).add(new Option(value, value));
-  }
+  for (const name of [...new Set(books.map((book) => book.topic))].sort())
+    topic.add(new Option(name, name));
 }
 
 function card(book) {
@@ -132,9 +126,6 @@ function render(keep = 0) {
   results = findBooks(books, {
     query: search.value,
     topic: topic.value,
-    publisher: $("#publisher").value,
-    year: $("#year").value,
-    language: $("#language").value,
     sort: sort.value,
     saved: savedOnly ? saved : null,
   });
@@ -158,11 +149,11 @@ function render(keep = 0) {
   $("#empty h2").textContent = noSaved ? "No saved books yet" : "No matches";
   $("#empty p").textContent = noSaved
     ? "Use the bookmark beside a title to save it here."
-    : "Try a different search or clear your filters.";
+    : "Try a different search or choose another topic.";
 }
 
 function reset(savedView) {
-  if (bookId !== null || contributing) {
+  if (bookId !== null || guide) {
     location.href = savedView ? "./index.html?saved" : "./index.html";
     return;
   }
@@ -170,13 +161,7 @@ function reset(savedView) {
   heading.textContent = savedOnly ? "Saved Books" : libraryTitle;
   $("#library").setAttribute("aria-pressed", !savedOnly);
   $("#saved").setAttribute("aria-pressed", savedOnly);
-  search.value =
-    topic.value =
-    sort.value =
-    $("#publisher").value =
-    $("#year").value =
-    $("#language").value =
-      "";
+  search.value = topic.value = sort.value = "";
   render();
 }
 $("#theme").onclick = () => {
@@ -186,13 +171,6 @@ $("#theme").onclick = () => {
 };
 $("#library").onclick = $("#empty button").onclick = () => reset(false);
 $("#saved").onclick = () => reset(true);
-$("#about").onclick = () => $("#info").showModal();
-
-document
-  .querySelectorAll(".close")
-  .forEach(
-    (button) => (button.onclick = () => button.closest("dialog").close()),
-  );
 for (const id of ["grid", "list"])
   $("#" + id).onclick = () => {
     setView(id === "list");
@@ -201,10 +179,6 @@ for (const id of ["grid", "list"])
 search.oninput = () => render();
 for (const select of document.querySelectorAll("select"))
   select.onchange = () => render();
-$("#clear").onclick = () => {
-  reset(savedOnly);
-  search.focus();
-};
 for (const type of ["json", "csv"])
   $("#" + type).onclick = () => exportBooks(results, type);
 document.addEventListener("keydown", (event) => {
@@ -233,9 +207,8 @@ document.addEventListener("keydown", (event) => {
   }
   if (
     bookId === null &&
-    !contributing &&
+    !guide &&
     event.key === "/" &&
-    !$("dialog[open]") &&
     event.target !== search &&
     !event.ctrlKey &&
     !event.metaKey
@@ -247,11 +220,12 @@ document.addEventListener("keydown", (event) => {
 async function start() {
   theme();
   setView(state.list);
-  if (contributing) {
-    document.title = "Contribute · Nira’s Archive";
+  if (guide) {
+    document.title =
+      (guide === "about" ? "About" : "Contribute") + " · Nira’s Archive";
     $("#library").setAttribute("aria-pressed", "false");
-    $("nav a").setAttribute("aria-current", "page");
-    $("main").replaceChildren($("#contribution").content.cloneNode(true));
+    $("#" + guide).setAttribute("aria-current", "page");
+    $("main").replaceChildren($("#" + guide + "-page").content.cloneNode(true));
     return;
   }
   if (bookId !== null) $("main").hidden = true;

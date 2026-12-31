@@ -55,10 +55,12 @@ async function check(browser, width) {
   await page.fill("input", "no_such_title_fixture");
   await page.waitForSelector("#empty");
   await page.keyboard.press("Escape");
-  await page.click(".filters summary");
-  await page.selectOption("#publisher", "Fixture Press");
-  await page.selectOption("#year", "2015");
-  await page.selectOption("#language", "English");
+  assert.equal(
+    await page.locator("#publisher, #year, #language, #clear").count(),
+    0,
+  );
+  await page.selectOption("#topic", sample.topic);
+  await page.fill("input", sample.isbn || sample.title);
   await page.selectOption("#sort", "recent");
   await fits();
   for (const type of ["json", "csv"]) {
@@ -91,7 +93,15 @@ async function check(browser, width) {
   await page.click(".save-book");
   await page.click("#saved");
   await page.waitForSelector(".book");
-  await page.click("nav a");
+  await page.click("#about");
+  await page.waitForSelector(".guide h1");
+  assert.ok(page.url().endsWith("?about"));
+  assert.equal(await page.locator("dialog").count(), 0);
+  await page.reload();
+  await page.getByRole("heading", { name: "About Nira’s Archive" }).waitFor();
+  await fits();
+  await page.click(".guide .primary");
+  assert.ok(page.url().endsWith("?contribute"));
   await page.waitForSelector(".guide");
   await fits();
   await page.click("#theme");

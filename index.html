@@ -41,8 +41,10 @@
                 <nav aria-label="Main">
                     <button id="library" aria-pressed="true">Library</button>
                     <button id="saved" aria-pressed="false">Saved</button>
-                    <button id="about">About</button>
-                    <a href="./index.html?contribute">Contribute</a>
+                    <a id="about" href="./index.html?about">About</a>
+                    <a id="contribute" href="./index.html?contribute"
+                        >Contribute</a
+                    >
                 </nav>
                 <a
                     class="source-link"
@@ -101,26 +103,11 @@
                     <option value="author">Author A–Z</option>
                 </select>
             </div>
-            <details class="filters">
-                <summary>More filters and export</summary>
-                <div class="filter-row">
-                    <select id="publisher" aria-label="Publisher">
-                        <option value="">All publishers</option>
-                    </select>
-                    <select id="year" aria-label="Publication year">
-                        <option value="">All years</option>
-                    </select>
-                    <select id="language" aria-label="Language">
-                        <option value="">All languages</option>
-                    </select>
-                    <button class="primary" id="clear">Clear filters</button>
-                </div>
-                <div class="export">
-                    Export results
-                    <button class="primary" id="json">JSON</button>
-                    <button class="primary" id="csv">CSV</button>
-                </div>
-            </details>
+            <div class="export" role="group" aria-label="Export results">
+                Export results
+                <button class="primary" id="json">JSON</button>
+                <button class="primary" id="csv">CSV</button>
+            </div>
             <section id="shelf" aria-label="Books"></section>
             <button id="more" hidden>Show more books</button>
             <section hidden id="empty">
@@ -149,69 +136,110 @@
                 <button class="icon bookmark"></button>
             </article>
         </template>
-        <dialog id="info">
-            <button
-                class="icon close"
-                data-icon="close"
-                aria-label="Close"
-            ></button>
-            <h2>About Nira’s Archive</h2>
-            <p>
-                Nira’s Archive indexes programming books hosted by contributors.
-                Each host controls its own files. Select a cover to see the
-                details and download links.
-            </p>
-            <p>
-                Saved books stay in this browser. Clearing site data removes the
-                list.
-            </p>
-            <a href="./index.html?contribute">Contribute books ↗</a>
-        </dialog>
-        <template id="contribution">
+        <template id="about-page">
+            <a class="back-link" href="./index.html">← Back to library</a>
+            <article class="guide">
+                <h1>About Nira’s Archive</h1>
+                <p>
+                    We’re a small community archive helping people find older
+                    programming books. We believe everyone should have access to
+                    knowledge, including the ideas tucked away in editions that
+                    are hard to find today.
+                </p>
+                <h2>Why older books?</h2>
+                <p>
+                    A language can change and a compiler can disappear, but a
+                    good explanation of how a program works can teach someone
+                    for decades. We want readers to be able to find those
+                    explanations and trace how the tools they use today came to
+                    be.
+                </p>
+                <h2>How we help preserve them</h2>
+                <p>
+                    We keep a catalog of editions, authors and links.
+                    Contributors help by identifying the right edition,
+                    replacing broken links and finding other places where the
+                    same book is available. The files stay with their hosts.
+                </p>
+                <h2>Respecting authors and publishers</h2>
+                <p>
+                    We respect copyright. Please link to copies the author or
+                    publisher has shared, works in the public domain, or books
+                    you have permission to distribute. We don’t assume a book is
+                    free to share just because it’s old or out of print.
+                </p>
+                <p>
+                    If a listing needs a correction or raises a rights concern,
+                    use <strong>Report</strong> beside the link. Include the
+                    title, edition and what needs attention.
+                </p>
+                <a class="primary" href="./index.html?contribute"
+                    >Contribute a book</a
+                >
+            </article>
+        </template>
+        <template id="contribute-page">
             <a class="back-link" href="./index.html">← Back to library</a>
             <article class="guide">
                 <h1>Contribute a book</h1>
                 <p>
-                    Share programming books you have permission to distribute.
-                    Use a permanent HTTPS link that opens without signing in.
+                    You can add a book or fix a link with a GitHub account and a
+                    browser. We especially welcome older programming books.
+                    Please share only authorized copies.
                 </p>
-                <h2>1. Find the edition</h2>
+                <h2>1. Check the edition</h2>
                 <p>
-                    Search the library for the ISBN on the copyright page. If
-                    that edition already exists, add your link to its
-                    <code>mirrors</code> list.
+                    <a href="./index.html">Search the library</a> by title or
+                    ISBN, the number on the copyright page. If the same edition
+                    is already listed, add a mirror (another link to that
+                    edition). For a different edition, add a new entry.
                 </p>
-                <h2>2. Add a book or mirror</h2>
+                <h2>2. Add your link</h2>
                 <p>
-                    Edit
+                    Open your link in a private browser window. Make sure it
+                    works without signing in. Then
                     <a
                         href="https://github.com/nira-community/archive/edit/main/data/books.json"
-                        >data/books.json</a
-                    >. For a new edition, add an object inside the array.
-                    Replace the sample link with your own.
+                        >edit books.json on GitHub</a
+                    >. If GitHub asks you to fork the repository, choose that
+                    option to make your own working copy.
+                </p>
+                <p>
+                    <strong>New book</strong> · Put a comma after the last
+                    <code>}</code> and paste this example before the final
+                    <code>]</code>. Replace the ISBN and link with yours.
                 </p>
                 <pre><code>{
   "isbn": "9781484200773",
-  "url": "https://example.org/book.pdf",
-  "mirrors": [
-    { "name": "Backup", "url": "https://example.net/book.epub" }
-  ]
+  "url": "https://example.org/book.pdf"
 }</code></pre>
                 <p>
-                    Omit <code>mirrors</code> if you have one link. Add
-                    <code>format</code> for a sharing page and
-                    <code>sha256</code> for a file checksum. If the ISBN lookup
-                    fails, provide a title and author.
+                    If you can’t find an ISBN, use <code>"title"</code> and
+                    <code>"author"</code> instead. The archive generates the ID
+                    and looks up the cover.
                 </p>
-                <h2>3. Submit for review</h2>
                 <p>
-                    Check the links in a private window and open a pull request.
-                    Never include passwords or temporary access tokens.
+                    <strong>Mirror</strong> · Keep the original link. Add a
+                    comma after the last field in the existing entry, then add
+                    this line before its closing <code>}</code>.
+                </p>
+                <pre><code>"mirrors": ["https://example.net/book.pdf"]</code></pre>
+                <p>
+                    If there’s already a <code>mirrors</code> list, add your
+                    link inside its brackets, separated by a comma.
+                </p>
+                <h2>3. Send it for review</h2>
+                <p>
+                    Choose <strong>Commit changes</strong>, describe your edit
+                    and save it on a new branch. Select
+                    <strong>Create pull request</strong> to ask a maintainer to
+                    review your change. The listing appears after approval,
+                    merge and publication.
                 </p>
                 <a
                     class="primary"
                     href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md"
-                    >Full contribution guide</a
+                    >See examples and optional fields</a
                 >
             </article>
         </template>

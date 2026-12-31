@@ -95,7 +95,7 @@ test("match a single edition, preserve ambiguity and reject conflicting mirror c
     /checksums/,
   );
 });
-test("combined filters, recent sorting and related titles", () => {
+test("metadata search, recent sorting and related titles", () => {
   const books = indexBooks(
     readCatalog(
       [
@@ -114,7 +114,7 @@ test("combined filters, recent sorting and related titles", () => {
   books[1].addedAt = "2026-02-01";
   assert.equal(findBooks(books, { sort: "recent" })[0].title, "Newer");
   assert.deepEqual(
-    findBooks(books, { year: "2015", language: "English", publisher: "Press" }),
+    findBooks(books, { query: "2015 English Press" }),
     [books[1]],
   );
   assert.deepEqual(relatedBooks(books[0], books), [books[1]]);

@@ -88,7 +88,10 @@ nav a {
   font-size: var(--fs-s);
   color: var(--muted);
 }
+nav a,
 nav button {
+  display: inline-flex;
+  align-items: center;
   height: 100%;
   border-bottom: 2px solid transparent;
   padding-top: 2px;
@@ -118,13 +121,11 @@ nav button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
 }
-.source-link,
-#info a {
+.source-link {
   color: var(--accent);
   font-size: var(--fs-xs);
 }
-.source-link:hover,
-#info a:hover {
+.source-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
   color: var(--accent);
@@ -246,25 +247,6 @@ kbd {
   color: var(--ink);
   font-weight: 600;
 }
-dialog {
-  background: var(--bg-panel);
-  color: var(--ink);
-  padding: 24px;
-  width: min(92%, 510px);
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-}
-dialog::backdrop {
-  background: #000a;
-}
-.close {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-}
-dialog h2 {
-  padding-right: 24px;
-}
 h2 {
   margin: 8px 0;
   line-height: 1.4;
@@ -335,9 +317,6 @@ p {
   kbd {
     display: none;
   }
-  dialog {
-    padding: 20px;
-  }
   h2 {
     font-size: 1.25rem;
   }
@@ -378,10 +357,6 @@ p {
 .search input:focus {
   outline: none;
 }
-.filters {
-  margin: 0 0 22px;
-  font-size: var(--fs-s);
-}
 summary,
 .related a,
 .guide a,
@@ -395,7 +370,6 @@ summary:hover,
 .guide a:hover {
   text-decoration: underline;
 }
-.filter-row,
 .export,
 .book-actions,
 .download-actions {
@@ -404,13 +378,8 @@ summary:hover,
   align-items: center;
   gap: 10px;
 }
-.filter-row,
 .export {
-  margin-top: 12px;
-}
-.filter-row select {
-  flex: 1;
-  min-width: 0;
+  margin-bottom: 22px;
 }
 .export,
 .check-note,
@@ -429,6 +398,9 @@ summary:hover,
 }
 .guide {
   max-width: 70ch;
+}
+.guide p {
+  color: var(--ink-soft);
 }
 .guide h1 {
   margin-top: 16px;
@@ -454,20 +426,13 @@ code {
   display: inline-block;
 }
 nav a[aria-current] {
+  border-color: var(--accent);
   color: var(--accent);
 }
 @media (max-width: 760px) {
   nav {
     gap: 14px;
     margin-left: 0;
-  }
-  .filter-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .filter-row select {
-    width: 100%;
-    padding-inline: 6px;
   }
 }
 @media (max-width: 680px) {

@@ -37,15 +37,7 @@ function searchIndex(books) {
 }
 function findBooks(
   books,
-  {
-    query = "",
-    topic = "",
-    publisher = "",
-    year = "",
-    language = "",
-    sort = "",
-    saved = null,
-  } = {},
+  { query = "", topic = "", sort = "", saved = null } = {},
 ) {
   const isbn = query
     .replace(/^isbn(?:-1[03])?:?\s*/i, "")
@@ -67,12 +59,6 @@ function findBooks(
   const matches = candidates.filter((book) => {
     if (saved && !saved.has(book.id)) return false;
     if (topic && topic !== book.topic) return false;
-    if (
-      (publisher && book.publisher !== publisher) ||
-      (year && book.year !== year) ||
-      (language && book.language !== language)
-    )
-      return false;
     if (!terms.length) return true;
     return book.sources.some((source) =>
       terms.every(
