@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const icons = {
+  transfer: "M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4",
   search: "M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   list: "M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12",
@@ -14,8 +15,9 @@ document
   .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 
 const params = new URLSearchParams(location.search);
-const bookId = params.get("book");
-const guide = ["about", "contribute"].find((name) => params.has(name));
+const bookId = document.body.dataset.book ?? params.get("book");
+const guide =
+  bookId === null && ["about", "contribute"].find((name) => params.has(name));
 const heading = $("h1");
 const libraryTitle = heading.textContent;
 const key = "nira.archive.v1";
@@ -62,7 +64,7 @@ function card(book) {
   const item = $("#book-card").content.firstElementChild.cloneNode(true);
   const button = item.querySelector(".book");
   button.prepend(jacket(book));
-  button.href = "./index.html?book=" + encodeURIComponent(book.id);
+  button.href = bookPath(book.id);
   item.querySelector("strong").textContent = book.title;
   item.querySelector(".author").textContent = book.author;
   const label = item.querySelector("small");
@@ -118,11 +120,11 @@ function appendBooks() {
   shelf.append(...results.slice(start, start + pageSize).map(card));
   more.hidden = shelf.childElementCount >= results.length;
 }
-more.onclick = () => {
+function showMore() {
   const start = shelf.childElementCount;
   appendBooks();
   shelf.children[start]?.querySelector(".book").focus({ preventScroll: true });
-};
+}
 
 function render(keep = 0) {
   $("#import-status").textContent = "";
@@ -133,6 +135,11 @@ function render(keep = 0) {
     saved: savedOnly ? saved : null,
   });
   $("#json").disabled = $("#csv").disabled = !results.length;
+  $("#export-label").textContent =
+    (savedOnly ? "Export saved books" : "Export results") +
+    " (" +
+    results.length +
+    ")";
   shelf.replaceChildren();
   do {
     appendBooks();
@@ -172,23 +179,48 @@ $("#theme").onclick = () => {
   theme();
   persist();
 };
-$("#library").onclick = $("#empty button").onclick = () => reset(false);
+$("#library").onclick = () => reset(false);
 $("#saved").onclick = () => reset(true);
-for (const id of ["grid", "list"])
-  $("#" + id).onclick = () => {
-    setView(id === "list");
-    persist();
+function bindShelf() {
+  more.onclick = showMore;
+  $("#empty button").onclick = () => reset(false);
+  for (const id of ["grid", "list"])
+    $("#" + id).onclick = () => {
+      setView(id === "list");
+      persist();
+    };
+  search.oninput = () => render();
+  for (const select of document.querySelectorAll("select"))
+    select.onchange = () => render();
+  const menu = $(".transfers");
+  function closeMenu() {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
+  document.addEventListener("click", (event) => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMenu();
+  });
+  menu.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget))
+      menu.open = false;
+  });
+  for (const type of ["json", "csv"])
+    $("#" + type).onclick = () => {
+      exportBooks(results, type);
+      closeMenu();
+    };
+  $("#import").onclick = () => {
+    closeMenu();
+    $("#import-file").click();
   };
-search.oninput = () => render();
-for (const select of document.querySelectorAll("select"))
-  select.onchange = () => render();
-for (const type of ["json", "csv"])
-  $("#" + type).onclick = () => exportBooks(results, type);
-
-const picker = $("#import-file");
-const importButton = $("#import");
-importButton.onclick = () => picker.click();
-picker.onchange = async () => {
+  $("#import-file").onchange = importSaved;
+}
+async function importSaved(event) {
+  const picker = event.target;
+  const importButton = $("#import");
   const file = picker.files[0];
   if (!file) return;
   picker.value = "";
@@ -231,7 +263,7 @@ picker.onchange = async () => {
   if (unmatched) messages.push(unmatched + " not found in this catalog.");
   if (!stored) messages.push("Saved for this session only.");
   status.textContent = messages.join(" ");
-};
+}
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && event.target === search) {
     search.value = "";
@@ -271,7 +303,6 @@ document.addEventListener("keydown", (event) => {
 });
 async function start() {
   theme();
-  setView(state.list);
   if (guide) {
     document.title =
       (guide === "about" ? "About" : "Contribute") + " · Nira’s Archive";
@@ -280,21 +311,25 @@ async function start() {
     $("main").replaceChildren($("#" + guide + "-page").content.cloneNode(true));
     return;
   }
-  if (bookId !== null) $("main").hidden = true;
+  if (bookId !== null && !document.body.dataset.book) $("main").hidden = true;
   try {
     books = await loadLibrary();
     if (bookId !== null) {
+      $("#library").setAttribute("aria-pressed", "false");
       renderBook(books.find((book) => book.id === bookId));
       return;
     }
+    bindShelf();
+    setView(state.list);
     populateTopics();
-    importButton.disabled = !books.length;
+    $("#import").disabled = !books.length;
     if (params.has("saved")) reset(true);
     else render();
   } catch (error) {
     const message = document.createElement("p");
     message.setAttribute("role", "alert");
-    $("main").replaceChildren(message);
+    if (document.body.dataset.book) $("main").append(message);
+    else $("main").replaceChildren(message);
     message.textContent = "Catalog unavailable. " + error.message;
     const retry = document.createElement("button");
     retry.textContent = "Try again";

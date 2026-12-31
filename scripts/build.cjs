@@ -8,6 +8,7 @@ const request = require("./network.cjs");
 const sync = require("./sync.cjs");
 const { backup, recover } = require("./backup.cjs");
 const { checkLocal } = require("./images.cjs");
+const publishPages = require("./pages.cjs");
 process.chdir(path.join(__dirname, ".."));
 
 async function prepareSite(books, options) {
@@ -32,6 +33,7 @@ async function prepareSite(books, options) {
     fs.cpSync(file, path.join("_site", file), { recursive: true });
   await cacheCovers(books, { ...options, output: "_site" });
   write("_site/data/catalog.json", books);
+  publishPages("_site", books);
 }
 
 function refreshLocal(books) {

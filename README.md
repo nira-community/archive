@@ -6,7 +6,11 @@ We help preserve knowledge from older programming books by keeping a catalog of 
 
 ## Back up and restore saved books
 
-Open **Saved**, clear any filters and export as **JSON** or **CSV**. Choose **Import to Saved** on another device to add matching books without removing existing bookmarks. You can also import a filtered library export. Files are read locally, and only books in the current catalog can be restored.
+Open **Saved**, clear any filters and choose **Import / Export** beside the layout buttons (the up and down arrows on small screens). Export as **JSON** or **CSV**. Choose **Import to Saved** in the same menu on another device to add matching books without removing existing bookmarks. You can also import a filtered library export. Files are read locally, and only books in the current catalog can be restored.
+
+## Public book pages
+
+The Pages build creates a static HTML page for each public book with a canonical URL, social preview tags and structured Book data. The [sitemap](https://nira-community.github.io/archive/sitemap.xml) lists the library and public book pages. Existing `?book=` links still work.
 
 ## Run locally
 

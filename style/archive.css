@@ -173,7 +173,7 @@ h1 {
 }
 .tools {
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 22px;
 }
 .search,
 select {
@@ -370,8 +370,6 @@ summary:hover,
 .guide a:hover {
   text-decoration: underline;
 }
-.transfers,
-.export,
 .book-actions,
 .download-actions {
   display: flex;
@@ -380,24 +378,95 @@ summary:hover,
   gap: 10px;
 }
 .transfers {
-  margin-bottom: 22px;
-  column-gap: 20px;
+  position: relative;
+  flex: none;
+}
+.transfers summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  font-size: var(--fs-s);
+  color: var(--ink-soft);
+  list-style: none;
+}
+.transfers summary::-webkit-details-marker {
+  display: none;
+}
+.transfers summary:hover,
+.transfers[open] summary {
+  text-decoration: none;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.transfer-panel {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(260px, 88vw);
+  padding: 16px;
+  background: var(--bg-panel);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 10px 24px #0003;
+}
+.export {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+#export-label {
+  grid-column: 1 / -1;
+  font-size: var(--fs-s);
+  font-weight: 500;
+}
+#import {
+  width: 100%;
+}
+.transfer-panel small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 #import-status {
-  flex-basis: 100%;
+  display: block;
+  margin: -8px 0 18px;
 }
 #import-status:empty {
   display: none;
 }
-@media (max-width: 440px) {
-  .export {
-    flex-basis: 100%;
+@media (max-width: 520px) {
+  .transfers summary {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
   }
-  #import {
-    width: 100%;
+  .transfers summary span:last-child {
+    display: none;
   }
 }
-.transfers,
+@media (max-width: 400px) {
+  .shelf-heading {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    row-gap: 0;
+  }
+  #count {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .view-switch,
+  .transfers {
+    grid-row: 1 / 3;
+  }
+}
+#import-status,
 .check-note,
 .book-actions [role="status"],
 .report {
@@ -405,7 +474,7 @@ summary:hover,
   overflow-wrap: anywhere;
 }
 .check-note,
-.transfers {
+#import-status {
   color: var(--muted);
 }
 :disabled {

@@ -70,7 +70,7 @@ function renderBook(book) {
     document.title = "Book not found · Nira’s Archive";
     return;
   }
-  document.title = book.title + " · Nira’s Archive";
+  document.title = book.title + " by " + book.author + " · Nira’s Archive";
   $(".book-cover").append(jacket(book));
   $(".topic").textContent = book.topic;
   $("h1").textContent = book.title;

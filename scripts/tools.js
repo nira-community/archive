@@ -42,14 +42,25 @@ function checksumControl(expected) {
   return details;
 }
 
+function bookPath(id) {
+  return location.protocol === "file:"
+    ? "./index.html?book=" + encodeURIComponent(id)
+    : "./" + encodeURIComponent(id) + ".html";
+}
+
 function bookTools(book, books) {
   const url = new URL(
-    "./index.html",
+    "./" + encodeURIComponent(book.id) + ".html",
     location.protocol === "file:"
       ? "https://nira-community.github.io/archive/"
       : location.href,
   );
-  url.searchParams.set("book", book.id);
+  if (location.protocol !== "file:" && !document.body.dataset.book) {
+    const canonical = document.createElement("link");
+    canonical.rel = "canonical";
+    canonical.href = url.href;
+    document.head.append(canonical);
+  }
   const feedback = $(".book-actions [role=status]");
   $(".copy-link").onclick = async () => {
     try {
@@ -87,7 +98,7 @@ function bookTools(book, books) {
   section.append(heading);
   for (const match of related) {
     const a = document.createElement("a");
-    a.href = "./index.html?book=" + encodeURIComponent(match.id);
+    a.href = bookPath(match.id);
     a.textContent = match.title;
     section.append(a);
   }

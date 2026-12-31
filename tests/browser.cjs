@@ -49,6 +49,15 @@ async function check(browser, width) {
     );
   await page.goto(root);
   await page.waitForSelector(".book");
+  const menu = page.locator(".transfers summary");
+  await menu.click();
+  await page.waitForSelector(".transfer-panel");
+  const panel = await page.locator(".transfer-panel").boundingBox();
+  assert.ok(panel.x >= 0 && panel.x + panel.width <= width);
+  assert.ok(panel.y + panel.height <= 840);
+  await fits();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible(".transfer-panel"), false);
   await fits();
   await page.keyboard.press("/");
   assert.equal(await page.locator("input:focus").count(), 1);
@@ -64,6 +73,7 @@ async function check(browser, width) {
   await page.selectOption("#sort", "recent");
   await fits();
   for (const type of ["json", "csv"]) {
+    await menu.click();
     const download = page.waitForEvent("download");
     await page.click("#" + type);
     const file = await download;
@@ -72,6 +82,14 @@ async function check(browser, width) {
     assert.ok(!text.includes("blocked.example.org"));
   }
   await page.locator(".book").first().click();
+  await page.waitForSelector(".download-actions");
+  assert.ok(page.url().endsWith("/" + sample.id + ".html"));
+  assert.equal(
+    await page.locator('link[rel="canonical"]').getAttribute("href"),
+    "https://nira-community.github.io/archive/" + sample.id + ".html",
+  );
+  await fits();
+  await page.goto(root + "?book=" + sample.id);
   await page.waitForSelector(".download-actions");
   assert.equal(
     await page.locator(".download-actions .primary").count(),
@@ -95,6 +113,8 @@ async function check(browser, width) {
   await page.click("#saved");
   await page.waitForSelector(".book");
   for (const type of ["json", "csv"]) {
+    await menu.click();
+    await page.getByText("Export saved books (1)").waitFor();
     const download = page.waitForEvent("download");
     await page.click("#" + type);
     const file = await download;
@@ -107,6 +127,7 @@ async function check(browser, width) {
     await page.waitForSelector("#empty");
     await fits();
     const chooser = page.waitForEvent("filechooser");
+    await menu.click();
     await page.click("#import");
     await (await chooser).setFiles(backup);
     await page.getByText("1 book added.").waitFor();

@@ -9,6 +9,7 @@
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Nira’s Archive</title>
+        <meta name="description" content="Explore older programming books by title, author, topic and ISBN in Nira’s Archive." />
         <link rel="icon" href="assets/fav.jpg" />
         <link
             rel="preload"
@@ -81,6 +82,21 @@
                         aria-pressed="false"
                     ></button>
                 </div>
+                <details class="transfers">
+                    <summary aria-label="Import or export books" title="Import or export books">
+                        <span data-icon="transfer"></span>
+                        <span>Import / Export</span>
+                    </summary>
+                    <div class="transfer-panel">
+                        <div class="export" role="group" aria-labelledby="export-label">
+                            <strong id="export-label">Export results</strong>
+                            <button class="primary" id="json" disabled>JSON</button>
+                            <button class="primary" id="csv" disabled>CSV</button>
+                        </div>
+                        <button class="primary" id="import" disabled>Import to Saved</button>
+                        <small>Add books from a JSON or CSV export. Existing bookmarks stay saved.</small>
+                    </div>
+                </details>
             </div>
             <div class="tools">
                 <label class="search">
@@ -103,19 +119,8 @@
                     <option value="author">Author A–Z</option>
                 </select>
             </div>
-            <div class="transfers">
-                <div class="export" role="group" aria-label="Export results">
-                    Export results
-                    <button class="primary" id="json">JSON</button>
-                    <button class="primary" id="csv">CSV</button>
-                </div>
-                <button class="primary" id="import" disabled
-                    title="Add books from a JSON or CSV export to Saved Books">
-                    Import to Saved
-                </button>
-                <input type="file" id="import-file" accept=".json,.csv" hidden />
-                <output id="import-status" role="status"></output>
-            </div>
+            <input type="file" id="import-file" accept=".json,.csv" hidden />
+            <output id="import-status" role="status"></output>
             <section id="shelf" aria-label="Books"></section>
             <button id="more" hidden>Show more books</button>
             <section hidden id="empty">
