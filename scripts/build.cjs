@@ -23,7 +23,8 @@ async function prepareSite(books, options) {
     "style",
     "assets/fav.jpg",
     "assets/fonts",
-    "scripts/tools.js",
+    "scripts/transfers.js",
+    "scripts/open-library.js",
     "scripts/archive.js",
     "scripts/book.js",
     "scripts/validation.js",
@@ -92,15 +93,15 @@ async function build() {
   for (const book of books) book.addedAt = added[book.id] ??= today;
   write(addedFile, added);
   console.log(books.length + " public books.");
+  // Cover caching rewrites paths. Keep the source URLs for history and backup.
+  const output = books.map((book) => ({ ...book }));
   if (process.argv.includes("--pages")) {
-    await prepareSite(
-      books.map((book) => ({ ...book })),
-      options,
-    );
+    await prepareSite(output, options);
     updateHistory(books, options.cacheDir);
   } else {
-    const local = books.map((book) => ({ ...book }));
-    const remote = local.filter((book) => !book.coverUrl.startsWith("assets/"));
+    const remote = output.filter(
+      (book) => !book.coverUrl.startsWith("assets/"),
+    );
     await cacheCovers(remote, {
       ...options,
       output: options.cacheDir + "/local",
@@ -108,7 +109,7 @@ async function build() {
     for (const book of remote)
       if (book.coverUrl)
         book.coverUrl = options.cacheDir + "/local/" + book.coverUrl;
-    refreshLocal(local);
+    refreshLocal(output);
   }
   backup(books, options.cacheDir);
 }

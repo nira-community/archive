@@ -1,7 +1,7 @@
 // Convert contributor records to plain data before anything reaches the browser.
 const { hash } = require("./cache.cjs");
 
-const { httpsUrl, edition, validateIsbn } = require("./validation.js");
+const { httpsUrl, edition, isbnError } = require("./validation.js");
 
 function registry(rows) {
   if (rows?.length > 20) throw Error("At most 20 catalogs are supported.");
@@ -93,7 +93,8 @@ function readCatalog(rows, source) {
       author = text("author");
     const copies = readCopies(row, source, base, fail);
     const isbn = text("isbn").replace(/[\s-]/g, "").toUpperCase();
-    validateIsbn(isbn, fail);
+    const problem = isbnError(isbn);
+    if (problem) fail(problem);
     if (
       (row.title !== undefined && !title) ||
       (row.author !== undefined && !author)

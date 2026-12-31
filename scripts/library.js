@@ -62,14 +62,14 @@ async function loadLibrary() {
         );
       document.head.append(script);
     });
-    return indexBooks(window.localBooks);
+    return window.localBooks;
   }
   const response = await fetch("data/catalog.json", { cache: "no-cache" });
   if (!response.ok)
     throw new Error(
       "Could not load data/catalog.json (" + response.status + ").",
     );
-  return indexBooks(await response.json());
+  return response.json();
 }
 
 if (typeof module !== "undefined") module.exports = { indexBooks, findBooks };

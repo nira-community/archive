@@ -98,6 +98,8 @@ function card(book) {
       (next?.querySelector(".bookmark") || $("#empty button")).focus();
     }
   };
+  // Keep only the most recent shelves alive when browsing a large catalog.
+  if (cards.size >= 2 * pageSize) cards.delete(cards.keys().next().value);
   cards.set(book.id, item);
   return item;
 }
@@ -182,6 +184,7 @@ $("#theme").onclick = () => {
 $("#library").onclick = () => reset(false);
 $("#saved").onclick = () => reset(true);
 function bindShelf() {
+  document.addEventListener("keydown", shelfKeys);
   more.onclick = showMore;
   $("#empty button").onclick = () => reset(false);
   for (const id of ["grid", "list"])
@@ -192,79 +195,9 @@ function bindShelf() {
   search.oninput = () => render();
   for (const select of document.querySelectorAll("select"))
     select.onchange = () => render();
-  const menu = $(".transfers");
-  function closeMenu() {
-    menu.open = false;
-    menu.querySelector("summary").focus();
-  }
-  document.addEventListener("click", (event) => {
-    if (!menu.contains(event.target)) menu.open = false;
-  });
-  menu.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeMenu();
-  });
-  menu.addEventListener("focusout", (event) => {
-    if (event.relatedTarget && !menu.contains(event.relatedTarget))
-      menu.open = false;
-  });
-  for (const type of ["json", "csv"])
-    $("#" + type).onclick = () => {
-      exportBooks(results, type);
-      closeMenu();
-    };
-  $("#import").onclick = () => {
-    closeMenu();
-    $("#import-file").click();
-  };
-  $("#import-file").onchange = importSaved;
+  bindTransfers();
 }
-async function importSaved(event) {
-  const picker = event.target;
-  const importButton = $("#import");
-  const file = picker.files[0];
-  if (!file) return;
-  picker.value = "";
-  const status = $("#import-status");
-  if (file.size > 16 * 1024 * 1024) {
-    status.textContent = "Choose a JSON or CSV export up to 16 MiB.";
-    return;
-  }
-  importButton.disabled = true;
-  let match;
-  try {
-    const type = file.name.split(".").pop().toLowerCase();
-    match = importBooks(await file.text(), type, books);
-  } catch {
-    status.textContent =
-      "Couldn’t read this file. Choose a JSON or CSV export from Nira’s Archive.";
-    return;
-  } finally {
-    importButton.disabled = false;
-  }
-  const { ids, unmatched } = match;
-  if (!ids.size) {
-    status.textContent = unmatched
-      ? "No matching books in this catalog."
-      : "This export contains no books.";
-    return;
-  }
-  const before = saved.size;
-  for (const id of ids) {
-    if (!saved.has(id)) cards.delete(id);
-    saved.add(id);
-  }
-  const added = saved.size - before;
-  const stored = persist();
-  reset(true);
-  const messages = [];
-  if (added)
-    messages.push(added + (added === 1 ? " book added." : " books added."));
-  if (ids.size > added) messages.push(ids.size - added + " already saved.");
-  if (unmatched) messages.push(unmatched + " not found in this catalog.");
-  if (!stored) messages.push("Saved for this session only.");
-  status.textContent = messages.join(" ");
-}
-document.addEventListener("keydown", (event) => {
+function shelfKeys(event) {
   if (event.key === "Escape" && event.target === search) {
     search.value = "";
     render();
@@ -290,8 +223,6 @@ document.addEventListener("keydown", (event) => {
     links[i + delta[event.key]]?.focus();
   }
   if (
-    bookId === null &&
-    !guide &&
     event.key === "/" &&
     event.target !== search &&
     !event.ctrlKey &&
@@ -300,7 +231,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     search.focus();
   }
-});
+}
 async function start() {
   theme();
   if (guide) {
@@ -309,29 +240,24 @@ async function start() {
     $("#library").setAttribute("aria-pressed", "false");
     $("#" + guide).setAttribute("aria-current", "page");
     $("main").replaceChildren($("#" + guide + "-page").content.cloneNode(true));
-    if (guide === "contribute") {
-      try {
-        books = await loadLibrary();
-      } catch {
-        $("#proposal-error").textContent =
-          "Catalog unavailable. Reload to check editions or use the advanced guide.";
-        return;
-      }
-      setupContribution(
-        books.filter((book) => !book.personal),
-        params,
-      );
-    }
-    return;
+    if (guide === "about") return;
   }
   if (bookId !== null && !document.body.dataset.book) $("main").hidden = true;
   try {
     books = await loadLibrary();
+    if (guide === "contribute") {
+      setupContribution(
+        books.filter((book) => !book.personal),
+        params,
+      );
+      return;
+    }
     if (bookId !== null) {
       $("#library").setAttribute("aria-pressed", "false");
       renderBook(books.find((book) => book.id === bookId));
       return;
     }
+    books = indexBooks(books);
     bindShelf();
     setView(state.list);
     populateTopics();
@@ -339,6 +265,11 @@ async function start() {
     if (params.has("saved")) reset(true);
     else render();
   } catch (error) {
+    if (guide === "contribute") {
+      $("#proposal-error").textContent =
+        "Catalog unavailable. Reload to check editions or use the advanced guide.";
+      return;
+    }
     const message = document.createElement("p");
     message.setAttribute("role", "alert");
     if (document.body.dataset.book) $("main").append(message);

@@ -26,6 +26,13 @@ test("public book pages have crawlable text, safe metadata and sitemap links", (
   const read = (name) => fs.readFileSync(path.join(dir, name), "utf8");
   const file = book.id + ".html";
   const page = read(file);
+  assert.ok(page.includes('id="book-page"'));
+  assert.ok(page.includes('id="download-row"'));
+  for (const id of ["book-card", "contribute-page", "about-page"]) {
+    assert.ok(read("index.html").includes('id="' + id + '"'));
+    assert.ok(!page.includes('id="' + id + '"'));
+  }
+  assert.ok(!page.includes("scripts/contribute.js"));
   assert.ok(read("index.html").includes("./" + file));
   assert.ok(read("sitemap.xml").includes("/archive/" + file + "</loc>"));
   assert.ok(

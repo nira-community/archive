@@ -1,8 +1,21 @@
-async function lookupSummary(info, signal) {
-  const description = (record) => {
-    const text = record?.description?.value ?? record?.description;
-    return typeof text === "string" ? text.trim().slice(0, 4096) : "";
+function catalogEntry(book, source, automaticSummary) {
+  const identity = book.isbn
+    ? { isbn: book.isbn }
+    : {
+        title: book.title,
+        author: book.author,
+        publisher: book.publisher || undefined,
+        year: book.year || undefined,
+      };
+  return {
+    ...identity,
+    topic: book.topic,
+    ...source,
+    summary: automaticSummary ? undefined : book.summary,
   };
+}
+
+async function lookupSummary(info, signal) {
   const read = async (key) => {
     const response = await fetch("https://openlibrary.org" + key + ".json", {
       signal,
@@ -107,10 +120,7 @@ function setupContribution(catalog, params) {
     lookup.textContent = hint;
     checkEdition();
     if (!id) return;
-    let problem;
-    validateIsbn(id, (message) => {
-      problem = message;
-    });
+    const problem = isbnError(id);
     if (problem) {
       lookup.textContent = problem;
       return;
@@ -127,25 +137,20 @@ function setupContribution(catalog, params) {
       const timeout = setTimeout(() => controller.abort(), 6000);
       try {
         const key = "ISBN:" + id;
-        const response = await fetch(
-          "https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=" +
-            key,
-          { signal: controller.signal, credentials: "omit" },
-        );
+        const response = await fetch(booksUrl(key), {
+          signal: controller.signal,
+          credentials: "omit",
+        });
         if (!response.ok) throw Error();
         const info = (await response.json())[key];
         if (controller !== request) return;
         if (!info?.title) throw Error();
-        const names = (list) =>
-          list
-            ?.map((item) => item.name)
-            .filter(Boolean)
-            .join(", ");
+        const { title, author, publisher, year } = openLibraryFields(info);
         const metadata = {
-          bookTitle: info.title,
-          author: names(info.authors),
-          publisher: names(info.publishers),
-          year: info.publish_date?.match(/\b\d{4}\b/)?.[0],
+          bookTitle: title,
+          author,
+          publisher,
+          year,
           summary: await lookupSummary(info, controller.signal).catch(() => ""),
         };
         if (controller !== request) return;
@@ -193,10 +198,9 @@ function setupContribution(catalog, params) {
     if (kind === "book") lookupEdition();
   }
 
-  form.oninput = () => {
-    invalidate();
-    if (value("kind") === "book") checkEdition();
-  };
+  form.oninput = invalidate;
+  for (const field of [fields.bookTitle, fields.author, fields.year])
+    field.oninput = checkEdition;
   fields.kind.onchange = changeKind;
   fields.isbn.oninput = lookupEdition;
   duplicate.querySelector("button").onclick = () => {
@@ -223,10 +227,7 @@ function setupContribution(catalog, params) {
     const kind = value("kind");
     let book = catalog.find((item) => item.id === value("target"));
     if (kind === "book") {
-      let problem;
-      validateIsbn(isbn(), (message) => {
-        problem = message;
-      });
+      const problem = isbnError(isbn());
       if (problem) return fail(problem, fields.isbn);
       checkEdition();
       if (match)
@@ -280,19 +281,7 @@ function setupContribution(catalog, params) {
       const entry =
         kind === "mirror"
           ? source
-          : {
-              ...(book.isbn
-                ? { isbn: book.isbn }
-                : {
-                    title: book.title,
-                    author: book.author,
-                    publisher: book.publisher || undefined,
-                    year: book.year || undefined,
-                  }),
-              topic: book.topic,
-              ...source,
-              summary: auto.has(fields.summary) ? undefined : book.summary,
-            };
+          : catalogEntry(book, source, auto.has(fields.summary));
       if (kind === "book")
         detail = [book.topic, book.summary, detail].join("\n\n");
       code.textContent = JSON.stringify(entry, null, 2);
@@ -328,13 +317,7 @@ function setupContribution(catalog, params) {
     );
     const cover = jacket(book);
     if (kind === "book" && book.isbn)
-      loadCover(
-        cover,
-        book,
-        "https://covers.openlibrary.org/b/isbn/" +
-          book.isbn +
-          "-M.jpg?default=false",
-      );
+      loadCover(cover, book, coverUrl(book.isbn));
     const description = document.createElement("div");
     const heading = document.createElement("strong");
     heading.textContent = book.title;

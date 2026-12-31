@@ -8,11 +8,13 @@
             content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://covers.openlibrary.org; connect-src 'self' https://openlibrary.org; base-uri 'none'; form-action 'none'; object-src 'none'"
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <!-- metadata:start -->
         <title>Nira’s Archive</title>
         <meta
             name="description"
             content="Explore older programming books by title, author, topic and ISBN in Nira’s Archive."
         />
+        <!-- metadata:end -->
         <link rel="icon" href="assets/fav.jpg" />
         <link
             rel="preload"
@@ -26,10 +28,13 @@
         <link rel="stylesheet" href="style/books.css" />
         <script defer src="scripts/library.js"></script>
         <script defer src="scripts/covers.js"></script>
-        <script defer src="scripts/tools.js"></script>
         <script defer src="scripts/book.js"></script>
+        <!-- shelf:start -->
+        <script defer src="scripts/transfers.js"></script>
+        <script defer src="scripts/open-library.js"></script>
         <script defer src="scripts/validation.js"></script>
         <script defer src="scripts/contribute.js"></script>
+        <!-- shelf:end -->
         <script defer src="scripts/archive.js"></script>
     </head>
     <body>
@@ -159,6 +164,7 @@
                 </p>
             </div>
         </footer>
+        <!-- shelf:start -->
         <template id="book-card">
             <article>
                 <a class="book">
@@ -364,16 +370,12 @@
                     </h2>
                     <div class="preview-book"></div>
                     <p id="proposal-detail"></p>
-                    <p>
-                        Review the draft on GitHub and choose Create to send it.
-                        Nothing has been submitted yet.
-                    </p>
                     <a
                         class="primary"
                         id="draft"
                         target="_blank"
                         rel="noopener noreferrer"
-                        >Continue to GitHub ↗</a
+                        >Create issue</a
                     >
                     <section id="catalog-snippet" hidden>
                         <div class="snippet-heading">
@@ -399,6 +401,7 @@
                 </details>
             </article>
         </template>
+        <!-- shelf:end -->
         <template id="book-page">
             <a class="back-link" href="./index.html">← Back to library</a>
             <section class="book-overview">

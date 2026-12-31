@@ -52,9 +52,9 @@ function edition(isbn) {
   return digits + ((10 - (sum % 10)) % 10);
 }
 
-function validateIsbn(isbn, fail) {
+function isbnError(isbn) {
   if (isbn && !/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(isbn))
-    fail("Invalid ISBN.");
+    return "Invalid ISBN.";
   if (isbn) {
     const score = [...isbn].reduce(
       (sum, c, i) =>
@@ -64,8 +64,8 @@ function validateIsbn(isbn, fail) {
       0,
     );
     if (score % (isbn.length === 10 ? 11 : 10))
-      fail("Incorrect ISBN check digit.");
+      return "Incorrect ISBN check digit.";
   }
 }
 if (typeof module !== "undefined")
-  module.exports = { httpsUrl, edition, validateIsbn };
+  module.exports = { httpsUrl, edition, isbnError };

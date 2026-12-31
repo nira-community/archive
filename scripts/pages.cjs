@@ -73,7 +73,7 @@ function bookPage(template, book, url) {
       (_, start) => start + article + "</main>",
     )
     .replace(
-      /<title>.*?<\/title>\s*<meta\s+name="description"[^>]*>/,
+      /<!-- metadata:start -->[\s\S]*?<!-- metadata:end -->/,
       () => metadata,
     );
 }
@@ -81,6 +81,11 @@ function bookPage(template, book, url) {
 module.exports = function publishPages(directory, books) {
   const index = path.join(directory, "index.html");
   const template = fs.readFileSync(index, "utf8");
+  // Book pages only use the book and download templates.
+  const detail = template.replace(
+    /<!-- shelf:start -->[\s\S]*?<!-- shelf:end -->/g,
+    "",
+  );
   const urls = [base];
   const links = [];
   for (const book of books) {
@@ -88,7 +93,7 @@ module.exports = function publishPages(directory, books) {
       throw Error("Invalid public book ID");
     const file = book.id + ".html";
     const url = base + file;
-    fs.writeFileSync(path.join(directory, file), bookPage(template, book, url));
+    fs.writeFileSync(path.join(directory, file), bookPage(detail, book, url));
     urls.push(url);
     links.push(
       `<li><a href="./${file}">${escape(book.title)} — ${escape(book.author)}</a></li>`,

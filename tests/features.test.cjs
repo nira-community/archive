@@ -4,12 +4,9 @@ const { probe, matcher } = require("../scripts/links.cjs");
 const { readCatalog, merge } = require("../scripts/catalog.js");
 const { googleBooks } = require("../scripts/metadata.cjs");
 const { indexBooks, findBooks } = require("../scripts/library.js");
-const {
-  csv,
-  exportRows,
-  importBooks,
-  relatedBooks,
-} = require("../scripts/tools.js");
+const { csv, exportRows, importBooks } = require("../scripts/transfers.js");
+const { relatedBooks } = require("../scripts/book.js");
+const { isbnError } = require("../scripts/validation.js");
 const source = { name: "Fixture", url: "./books.json" };
 const row = {
   url: "https://books.example.org/b",
@@ -18,6 +15,27 @@ const row = {
   year: 2015,
   topic: "Systems",
 };
+test("optional ISBN validation reports format and check digit errors separately", () => {
+  assert.equal(isbnError(""), undefined);
+  assert.equal(isbnError("9780136108047"), undefined);
+  assert.match(isbnError("ISBN"), /Invalid ISBN/);
+  assert.match(isbnError("9780136108048"), /check digit/);
+});
+
+test("related books prioritize author and topic, then author, then topic", () => {
+  const current = { ...row, id: "current" };
+  const candidates = [
+    { ...current, id: "topic", author: "Other" },
+    { ...current, id: "first", topic: "Other" },
+    { ...current, id: "both" },
+    { ...current, id: "second", topic: "General" },
+    { ...current, id: "extra", author: "Other" },
+  ];
+  assert.deepEqual(
+    relatedBooks(current, [current, ...candidates]).map((book) => book.id),
+    ["both", "first", "second", "topic"],
+  );
+});
 test("block listed hosts, subdomains, unsafe redirects and executable links before contacting them", async () => {
   const blocked = matcher("bad.example.org");
   let calls = 0;

@@ -2,6 +2,13 @@ const { read, write, day, hash } = require("./cache.cjs");
 const { setTimeout: wait } = require("node:timers/promises");
 const { imageType } = require("./images.cjs");
 
+const {
+  booksUrl,
+  coverUrl,
+  description,
+  openLibraryFields,
+} = require("./open-library.js");
+
 const topics = [
   ["Graphics", /computer graphics|ray trac|rendering|opengl|vulkan/i],
   [
@@ -22,28 +29,6 @@ function classify(subjects) {
   const text = subjects.map((s) => s?.name || s).join(" ");
   return topics.find(([, pattern]) => pattern.test(text))?.[0];
 }
-function description(item) {
-  const value = item?.description?.value ?? item?.description;
-  if (typeof value === "string") return value.trim().slice(0, 4096);
-}
-function metadata(entry) {
-  const names = (list) =>
-    list
-      ?.map((item) => item.name)
-      .filter(Boolean)
-      .join(", ");
-  return {
-    edition: entry.key,
-    summary: description(entry),
-    topic: classify(entry.subjects),
-    title: entry.title,
-    author: names(entry.authors),
-    publisher: names(entry.publishers),
-    year: entry.publish_date?.match(/\b\d{4}\b/)?.[0],
-    cover: entry.cover?.medium,
-  };
-}
-
 // Only public records use this service. Batch ISBNs and keep overrides intact.
 async function enrich(books, { fetch, cacheDir }) {
   const file = cacheDir + "/metadata.json";
@@ -57,17 +42,16 @@ async function enrich(books, { fetch, cacheDir }) {
     const batch = pending.slice(i, i + 20);
     const keys = batch.map((id) => "ISBN:" + id).join(",");
     try {
-      const result = JSON.parse(
-        await fetch(
-          "https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=" +
-            keys,
-          "GET",
-        ),
-      );
+      const result = JSON.parse(await fetch(booksUrl(keys), "GET"));
       for (const id of batch) {
         const item = result["ISBN:" + id];
         if (item?.title)
-          cache[id] = { version: 1, time: Date.now(), ...metadata(item) };
+          cache[id] = {
+            version: 1,
+            time: Date.now(),
+            ...openLibraryFields(item),
+            topic: classify(item.subjects),
+          };
       }
       write(file, cache);
     } catch (error) {
@@ -171,12 +155,7 @@ async function cacheCovers(books, { fetch, cacheDir, output }) {
   let last = 0;
   const deadline = Date.now() + 10 * 60 * 1000;
   for (const book of books) {
-    const url =
-      book.coverUrl ||
-      (book.isbn &&
-        "https://covers.openlibrary.org/b/isbn/" +
-          book.isbn +
-          "-M.jpg?default=false");
+    const url = book.coverUrl || (book.isbn && coverUrl(book.isbn));
     if (!url) continue;
     if (url.startsWith("assets/")) {
       fs.cpSync(url, output + "/" + url);
