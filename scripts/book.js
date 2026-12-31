@@ -19,7 +19,7 @@ function downloadRow(copy, index) {
       ? " Last available " + copy.lastSuccess.slice(0, 10)
       : "");
   link.href = copy.url;
-  link.textContent = copy.format === "WEB" ? "Open link ↗" : "Download ↗";
+  link.textContent = copy.format === "WEB" ? "Open link" : "Download";
   link.setAttribute(
     "aria-label",
     link.textContent +

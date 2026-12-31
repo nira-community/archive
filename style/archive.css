@@ -105,6 +105,15 @@ nav button[aria-pressed="true"] {
 .icon:hover {
   background: var(--line);
 }
+#theme {
+  flex: none;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+}
+#theme:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .source-link,
 #info a {
   color: var(--accent);
