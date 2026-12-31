@@ -5,8 +5,6 @@
     "topic": "Systems",
     "format": "EPUB",
     "url": "https://drive.google.com/file/d/1nSXowe0PAIPWG_RAd9tzmggStc9ke_Fk/view",
-    "title": "Computer Systems: A Programmer’s Perspective (2nd ed.)",
-    "author": "Randal E. Bryant & David R. O’Hallaron",
     "summary": "How C programs map to machine instructions, memory and operating system services."
   },
   {
@@ -23,7 +21,6 @@
     "topic": "Graphics",
     "format": "EPUB",
     "url": "https://drive.google.com/file/d/1yW8ouasXmfVYA4veXQtuIMPm_CQD7X9C/view",
-    "author": "Tomas Akenine-Möller, Eric Haines, Naty Hoffman, Angelo Pesce, Michał Iwanicki & Sébastien Hillaire",
     "summary": "The graphics pipeline, shading, lighting and techniques for interactive rendering."
   },
   {
@@ -32,7 +29,6 @@
     "topic": "Graphics",
     "format": "EPUB",
     "url": "https://drive.google.com/file/d/1Gh6hH3eVvLAl1CEEjXVk0JlVDx3ZMvUw/view",
-    "title": "The Ray Tracer Challenge",
     "summary": "Build a ray tracer one test at a time, from intersections to reflections and refraction."
   },
   {
@@ -51,7 +47,6 @@
     "topic": "Systems",
     "format": "PDF",
     "url": "https://drive.google.com/file/d/17US0O1rBQQqPWL8_pjG8WXEhXDAl9Oqr/view",
-    "title": "Operating Systems: Three Easy Pieces",
     "summary": "The 2018 PDF edition covering virtualization, concurrency and persistence."
   }
 ]
