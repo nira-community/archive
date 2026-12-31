@@ -84,6 +84,10 @@ button[aria-pressed="true"] {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+nav a {
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
 nav button {
   height: 100%;
   border-bottom: 2px solid transparent;
@@ -168,7 +172,7 @@ h1 {
 }
 .tools {
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 10px;
 }
 .search,
 select {
@@ -195,7 +199,7 @@ input {
   width: 100%;
   min-width: 0;
   color: var(--ink);
-  outline: none !important;
+  outline-offset: 2px;
 }
 input::placeholder {
   color: var(--muted);
@@ -357,5 +361,134 @@ p {
   .search {
     gap: 8px;
     font-size: var(--fs-s);
+  }
+}
+
+.skip {
+  position: absolute;
+  left: 10px;
+  top: -10rem;
+  z-index: 3;
+  background: var(--bg-panel);
+  padding: 8px;
+}
+.skip:focus {
+  top: 8px;
+}
+.search input:focus {
+  outline: none;
+}
+.filters {
+  margin: 0 0 22px;
+  font-size: var(--fs-s);
+}
+summary,
+.related a,
+.guide a,
+.report {
+  color: var(--accent);
+  cursor: pointer;
+}
+summary:hover,
+.related a:hover,
+.report:hover,
+.guide a:hover {
+  text-decoration: underline;
+}
+.filter-row,
+.export,
+.book-actions,
+.download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.filter-row,
+.export {
+  margin-top: 12px;
+}
+.filter-row select {
+  flex: 1;
+  min-width: 0;
+}
+.export,
+.check-note,
+.book-actions [role="status"],
+.report {
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+.check-note,
+.export {
+  color: var(--muted);
+}
+:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.guide {
+  max-width: 70ch;
+}
+.guide h1 {
+  margin-top: 16px;
+}
+.guide h2,
+.related h2 {
+  font-size: 1.16rem;
+  margin: 24px 0 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.guide pre {
+  padding: 16px;
+  background: var(--bg-panel);
+  overflow: auto;
+  border: 1px solid var(--line);
+}
+code {
+  font: var(--fs-xs)/1.7 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.guide .primary {
+  display: inline-block;
+}
+nav a[aria-current] {
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  nav {
+    gap: 14px;
+    margin-left: 0;
+  }
+  .filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .filter-row select {
+    width: 100%;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 680px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 0;
+    padding-top: 10px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 48px;
+  }
+}
+@media (max-width: 360px) {
+  nav {
+    gap: 10px;
+  }
+  nav a,
+  nav button {
+    font-size: var(--fs-xs);
   }
 }

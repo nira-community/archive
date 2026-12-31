@@ -7,9 +7,10 @@ function updateHistory(books, cacheDir, time = new Date().toISOString()) {
   const current = Object.create(null);
   for (const book of books) {
     const copies = book.copies
-      .map(({ name, url, format }) => ({ name, url, format }))
+      .map(({ name, url, format, sha256 }) => ({ name, url, format, sha256 }))
       .sort((a, b) => a.url.localeCompare(b.url));
-    const digest = hash(JSON.stringify({ ...book, copies }));
+    const { feedTime, addedAt, ...metadata } = book;
+    const digest = hash(JSON.stringify({ ...metadata, copies }));
     current[book.id] = digest;
     if (previous[book.id] !== digest)
       events.push({

@@ -1,4 +1,6 @@
 const linkStatus = {
+  page: "Sharing page responded. File access unverified.",
+  blocked: "Blocked by link policy.",
   available: "Link responded at last check.",
   denied: "Host denied the check. Access may require sign-in.",
   temporary: "Host temporarily unavailable.",
@@ -7,9 +9,9 @@ const linkStatus = {
 };
 
 // Each book uses a normal document URL so links work from disk and on Pages.
-function downloadRow(copy, index) {
+function downloadRow(copy, index, book) {
   const row = $("#download-row").content.firstElementChild.cloneNode(true);
-  const link = row.querySelector("a");
+  const link = row.querySelector("a.primary");
   const host = new URL(copy.url).hostname;
   const name = copy.name === host ? host : copy.name + " · " + host;
   row.querySelector("strong").textContent = name;
@@ -31,6 +33,7 @@ function downloadRow(copy, index) {
       (index + 1) +
       ")",
   );
+  decorateCopy(row, copy, book, index);
   return row;
 }
 
@@ -56,6 +59,8 @@ function renderBook(book) {
   );
   for (const [label, value] of [
     ["Publisher", book.publisher],
+    ["Language", book.language],
+    ["Added", book.addedAt?.slice(0, 10)],
     ["Year", book.year],
     ["ISBN", book.isbn],
     ["Format", formats],
@@ -78,5 +83,8 @@ function renderBook(book) {
     update();
   };
   update();
-  $(".downloads ul").replaceChildren(...book.copies.map(downloadRow));
+  bookTools(book, books);
+  $(".downloads ul").replaceChildren(
+    ...book.copies.map((copy, i) => downloadRow(copy, i, book)),
+  );
 }

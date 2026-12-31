@@ -91,7 +91,19 @@ function readCopies(row, source, base, fail) {
     const name = item.name ?? (entry === row ? source.name : link.hostname);
     if (typeof name !== "string" || !name.trim() || name.length > 80)
       fail("Invalid source name.");
+    if (
+      item.sha256 !== undefined &&
+      (typeof item.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(item.sha256))
+    )
+      fail("Expected a SHA-256 checksum.");
+    if (
+      item.size !== undefined &&
+      (!Number.isSafeInteger(item.size) || item.size <= 0)
+    )
+      fail("File size must be a positive byte count.");
     links.set(link.href, {
+      ...(item.sha256 && { sha256: item.sha256.toLowerCase() }),
+      ...(item.size && { size: item.size }),
       name: name.trim(),
       url: link.href,
       format,
@@ -173,6 +185,7 @@ function readCatalog(rows, source) {
       id,
       year,
       publisher: text("publisher"),
+      language: text("language"),
       title,
       author,
       isbn,
@@ -215,13 +228,36 @@ function merge(records) {
     links = new Map(),
     ids = new Set(),
     books = [];
+  // Match an unnumbered copy only when title, author and year identify one edition.
+  const exact = new Map();
   for (const record of records) {
-    const primary = record.copies[0];
+    if (!record.isbn || !record.title || !record.author || !record.year)
+      continue;
+    const title = identity(record),
+      key = edition(record.isbn);
+    exact.set(title, exact.has(title) && exact.get(title) !== key ? null : key);
+  }
+  for (let record of records) {
+    const inferred = !record.isbn && exact.get(identity(record));
+    if (inferred)
+      record = { ...record, isbn: inferred, id: "isbn-" + inferred };
     const key = edition(record.isbn);
     const titleKey = identity(record);
+    const linked = record.copies.map((c) => links.get(c.url)).filter(Boolean);
     const existing =
-      links.get(primary.url) ||
-      (key ? editions.get(key) : titles.get(titleKey));
+      (key ? editions.get(key) : titles.get(titleKey)) || linked[0];
+    if (linked.some((b) => b !== existing))
+      throw Error("A mirror links two different editions.");
+    if (
+      existing &&
+      existing.year &&
+      record.year &&
+      existing.year !== record.year &&
+      (!key || !existing.isbn)
+    )
+      throw Error("Conflicting years share a URL.");
+    if (existing && !key && !existing.isbn && identity(existing) !== titleKey)
+      throw Error("Conflicting editions share a URL.");
     if (existing?.isbn && key && edition(existing.isbn) !== key)
       throw new Error("Conflicting ISBNs for a single URL");
     const book = existing || { ...record, copies: [] };
@@ -238,6 +274,7 @@ function merge(records) {
         "year",
         "topic",
         "publisher",
+        "language",
         "summary",
         "coverUrl",
       ])
@@ -245,7 +282,12 @@ function merge(records) {
     }
     if (!key) titles.set(titleKey, book);
     for (const copy of record.copies) {
-      if (links.has(copy.url)) continue;
+      if (links.has(copy.url)) {
+        const old = book.copies.find((c) => c.url === copy.url);
+        if (old.sha256 && copy.sha256 && old.sha256 !== copy.sha256)
+          throw Error("Conflicting checksums.");
+        continue;
+      }
       if (book.copies.length >= 11)
         throw Error("Too many mirrors for " + book.id);
       book.copies.push(copy);

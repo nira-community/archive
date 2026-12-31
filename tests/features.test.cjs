@@ -1,0 +1,131 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { probe, matcher } = require("../scripts/links.cjs");
+const { readCatalog, merge } = require("../scripts/catalog.js");
+const { googleBooks } = require("../scripts/metadata.cjs");
+const { indexBooks, findBooks } = require("../scripts/library.js");
+const { csv, exportRows, relatedBooks } = require("../scripts/tools.js");
+const source = { name: "Fixture", url: "./books.json" };
+const row = {
+  url: "https://books.example.org/b",
+  author: "Sample",
+  title: "Systems",
+  year: 2015,
+  topic: "Systems",
+};
+test("block listed hosts, subdomains, unsafe redirects and executable links before contacting them", async () => {
+  const blocked = matcher("bad.example.org");
+  let calls = 0;
+  const fetch = async () => {
+    calls++;
+    return { code: 302, location: "https://sub.bad.example.org/start" };
+  };
+  for (const url of [
+    row.url,
+    "https://bad.example.org/book",
+    "https://books.example.org/file.exe",
+  ])
+    assert.equal(await probe({ url }, fetch, blocked), "blocked");
+  assert.equal(calls, 1);
+  assert.equal(blocked("notbad.example.org"), false);
+});
+test("direct file size and sharing page responses remain distinct across providers", async () => {
+  const copy = { url: row.url };
+  assert.equal(
+    await probe(
+      copy,
+      async () => ({ code: 200, type: "text/html", size: 123 }),
+      () => false,
+    ),
+    "page",
+  );
+  assert.equal(copy.size, undefined);
+  assert.equal(
+    await probe(
+      copy,
+      async () => ({ code: 200, type: "application/pdf", size: 345 }),
+      () => false,
+    ),
+    "available",
+  );
+  assert.equal(copy.size, 345);
+});
+test("metadata fallback requires an exact ISBN", async () => {
+  const fetch = async () =>
+    JSON.stringify({
+      items: [
+        { volumeInfo: { title: "Wrong" } },
+        {
+          volumeInfo: {
+            industryIdentifiers: [{ identifier: "9781680502718" }],
+            title: "Correct",
+            language: "en",
+            publishedDate: "2019",
+          },
+        },
+      ],
+    });
+  assert.equal((await googleBooks("9781680502718", fetch)).title, "Correct");
+  assert.equal(await googleBooks("9780136108047", fetch), undefined);
+});
+test("match a single edition, preserve ambiguity and reject conflicting mirror checksums", () => {
+  const numbered = { ...row, url: row.url + "2", isbn: "9780136108047" };
+  assert.equal(merge(readCatalog([row, numbered], source)).length, 1);
+  assert.equal(
+    merge(
+      readCatalog(
+        [
+          row,
+          numbered,
+          { ...numbered, url: row.url + "3", isbn: "9780134092669" },
+        ],
+        source,
+      ),
+    ).length,
+    3,
+  );
+  assert.throws(() => readCatalog([{ ...row, sha256: "invalid" }], source));
+  assert.throws(
+    () =>
+      merge(
+        ["a", "b"].map(
+          (x) => readCatalog([{ ...row, sha256: x.repeat(64) }], source)[0],
+        ),
+      ),
+    /checksums/,
+  );
+});
+test("combined filters, recent sorting and related titles", () => {
+  const books = indexBooks(
+    readCatalog(
+      [
+        row,
+        {
+          ...row,
+          url: row.url + "2",
+          title: "Newer",
+          publisher: "Press",
+          language: "English",
+        },
+      ],
+      source,
+    ),
+  );
+  books[1].addedAt = "2026-02-01";
+  assert.equal(findBooks(books, { sort: "recent" })[0].title, "Newer");
+  assert.deepEqual(
+    findBooks(books, { year: "2015", language: "English", publisher: "Press" }),
+    [books[1]],
+  );
+  assert.deepEqual(relatedBooks(books[0], books), [books[1]]);
+});
+test("export filters blocked links and guards spreadsheet formulas", () => {
+  const books = readCatalog(
+    [{ ...row, title: "=1+1", mirrors: ["https://other.example.org/book"] }],
+    source,
+  );
+  books[0].copies[0].status = "blocked";
+  const rows = exportRows(books);
+  assert.equal(rows[0].url, "https://other.example.org/book");
+  assert.ok(csv(rows).includes("'=1+1"));
+});

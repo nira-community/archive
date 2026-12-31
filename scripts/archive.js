@@ -16,6 +16,7 @@ document
 
 const params = new URLSearchParams(location.search);
 const bookId = params.get("book");
+const contributing = params.has("contribute");
 const heading = $("h1");
 const libraryTitle = heading.textContent;
 const key = "nira.archive.v1";
@@ -51,8 +52,13 @@ const search = $("input"),
   topic = $("#topic"),
   sort = $("#sort");
 function populateTopics() {
-  for (const name of [...new Set(books.map((b) => b.topic))].sort())
-    topic.add(new Option(name, name));
+  for (const field of ["topic", "publisher", "year", "language"]) {
+    const values = [
+      ...new Set(books.map((b) => b[field]).filter(Boolean)),
+    ].sort();
+    for (const value of field === "year" ? values.reverse() : values)
+      $("#" + field).add(new Option(value, value));
+  }
 }
 
 function card(book) {
@@ -126,9 +132,13 @@ function render(keep = 0) {
   results = findBooks(books, {
     query: search.value,
     topic: topic.value,
+    publisher: $("#publisher").value,
+    year: $("#year").value,
+    language: $("#language").value,
     sort: sort.value,
     saved: savedOnly ? saved : null,
   });
+  $("#json").disabled = $("#csv").disabled = !results.length;
   shelf.replaceChildren();
   do {
     appendBooks();
@@ -152,7 +162,7 @@ function render(keep = 0) {
 }
 
 function reset(savedView) {
-  if (bookId !== null) {
+  if (bookId !== null || contributing) {
     location.href = savedView ? "./index.html?saved" : "./index.html";
     return;
   }
@@ -160,7 +170,13 @@ function reset(savedView) {
   heading.textContent = savedOnly ? "Saved Books" : libraryTitle;
   $("#library").setAttribute("aria-pressed", !savedOnly);
   $("#saved").setAttribute("aria-pressed", savedOnly);
-  search.value = topic.value = "";
+  search.value =
+    topic.value =
+    sort.value =
+    $("#publisher").value =
+    $("#year").value =
+    $("#language").value =
+      "";
   render();
 }
 $("#theme").onclick = () => {
@@ -182,10 +198,42 @@ for (const id of ["grid", "list"])
     setView(id === "list");
     persist();
   };
-search.oninput = topic.onchange = sort.onchange = () => render();
+search.oninput = () => render();
+for (const select of document.querySelectorAll("select"))
+  select.onchange = () => render();
+$("#clear").onclick = () => {
+  reset(savedOnly);
+  search.focus();
+};
+for (const type of ["json", "csv"])
+  $("#" + type).onclick = () => exportBooks(results, type);
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && event.target === search) {
+    search.value = "";
+    render();
+  }
+  if (
+    event.target.closest?.(".book") &&
+    ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key)
+  ) {
+    const links = [...shelf.querySelectorAll(".book")],
+      i = links.indexOf(event.target.closest(".book"));
+    const width = links.filter(
+      (el) =>
+        el.getBoundingClientRect().top === links[0].getBoundingClientRect().top,
+    ).length;
+    const delta = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowDown: width,
+      ArrowUp: -width,
+    };
+    event.preventDefault();
+    links[i + delta[event.key]]?.focus();
+  }
   if (
     bookId === null &&
+    !contributing &&
     event.key === "/" &&
     !$("dialog[open]") &&
     event.target !== search &&
@@ -199,6 +247,13 @@ document.addEventListener("keydown", (event) => {
 async function start() {
   theme();
   setView(state.list);
+  if (contributing) {
+    document.title = "Contribute · Nira’s Archive";
+    $("#library").setAttribute("aria-pressed", "false");
+    $("nav a").setAttribute("aria-current", "page");
+    $("main").replaceChildren($("#contribution").content.cloneNode(true));
+    return;
+  }
   if (bookId !== null) $("main").hidden = true;
   try {
     books = await loadLibrary();
@@ -214,6 +269,11 @@ async function start() {
     message.setAttribute("role", "alert");
     $("main").replaceChildren(message);
     message.textContent = "Catalog unavailable. " + error.message;
+    const retry = document.createElement("button");
+    retry.textContent = "Try again";
+    retry.className = "primary";
+    retry.onclick = () => location.reload();
+    message.after(retry);
   } finally {
     $("main").hidden = false;
   }

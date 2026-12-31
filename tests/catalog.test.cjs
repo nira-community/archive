@@ -76,10 +76,7 @@ test("check links, prefer live copies and survive contributor outages", async ()
 const { indexBooks, findBooks } = require("../scripts/library.js");
 
 test("copy metadata only describes its host, format and link health", () => {
-  const [item] = readCatalog(
-    [{ ...book, extra: "ignored" }],
-    sources[0],
-  );
+  const [item] = readCatalog([{ ...book, extra: "ignored" }], sources[0]);
   assert.deepEqual(item.copies[0], {
     name: "One",
     url: "https://one.example.org/library/books/notes.pdf",
@@ -135,7 +132,7 @@ test("community books can link to sharing pages and named mirrors", () => {
   }
 });
 
-test("merge mirrors across catalogs without probing external hosts", async (t) => {
+test("check merged mirrors across all hosts once", async (t) => {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "nira-mirrors-"));
   t.after(() => {
     for (const name of fs.readdirSync(cacheDir))
@@ -159,11 +156,11 @@ test("merge mirrors across catalogs without probing external hosts", async (t) =
   const result = await sync(sources, { check: true, cacheDir, fetch });
   assert.equal(result.length, 1);
   assert.equal(result[0].copies.length, 5);
-  assert.equal(calls.length, 4);
-  assert(!calls.includes(shared));
+  assert.equal(calls.length, 5);
+  assert(calls.includes(shared));
   assert.equal(
     result[0].copies.find((c) => c.url === shared).status,
-    "unchecked",
+    "available",
   );
 });
 

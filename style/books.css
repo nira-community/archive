@@ -284,11 +284,11 @@ small {
   }
   .summary,
   .facts,
-  .save-book {
+  .book-actions {
     grid-column: 1/-1;
     margin: 12px 0 0;
   }
-  .save-book {
+  .book-actions {
     justify-self: start;
   }
   .book-info h1 {
@@ -301,5 +301,59 @@ small {
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
+  }
+}
+
+.host,
+.book-info,
+.facts dd,
+.book-actions {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.host details {
+  margin-top: 8px;
+  font-size: var(--fs-s);
+}
+.host code,
+.host output,
+.related a {
+  display: block;
+  padding-block: 6px;
+}
+.host input {
+  margin: 8px 0;
+}
+.host [data-status="blocked"],
+.host [data-status="missing"] {
+  color: #ff9292;
+}
+.light .host [data-status="blocked"],
+.light .host [data-status="missing"] {
+  color: #a32626;
+}
+.download-actions {
+  flex: none;
+  gap: 18px;
+}
+.related a {
+  font-size: var(--fs-s);
+}
+.related {
+  margin-top: 36px;
+}
+@media (max-width: 650px) {
+  .download-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .host {
+    max-width: 100%;
+  }
+  .book-actions {
+    align-items: flex-start;
+  }
+  .book-overview .facts {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 }

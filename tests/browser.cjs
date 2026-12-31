@@ -1,0 +1,115 @@
+// Optional end-to-end checks. Run after a Pages build with playwright-core available.
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { hash } = require("../scripts/cache.cjs");
+const site = path.resolve(__dirname, "../_site");
+const root = "https://archive.test/index.html";
+const catalog = JSON.parse(fs.readFileSync(site + "/data/catalog.json"));
+const sample = catalog[0];
+assert.ok(sample, "Use a nonempty catalog for browser tests.");
+sample.language = "English";
+sample.publisher = "Fixture Press";
+sample.year = "2015";
+sample.copies[0].sha256 = hash("sample");
+sample.copies.push({
+  status: "blocked",
+  name: "Test",
+  url: "https://blocked.example.org/file.pdf",
+  format: "PDF",
+});
+async function check(browser, width) {
+  const page = await browser.newPage({ viewport: { width, height: 840 } });
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (/content security policy/i.test(m.text())) errors.push(m.text());
+  });
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== "https://archive.test") {
+      errors.push(url.origin);
+      return route.abort();
+    }
+    if (url.pathname === "/data/catalog.json")
+      return route.fulfill({ json: catalog });
+    const file = path.resolve(site, "." + url.pathname);
+    return file.startsWith(site + path.sep) && fs.existsSync(file)
+      ? route.fulfill({ path: file })
+      : route.abort();
+  });
+  const fits = async () =>
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "Overflow at " + width,
+    );
+  await page.goto(root);
+  await page.waitForSelector(".book");
+  await fits();
+  await page.keyboard.press("/");
+  assert.equal(await page.locator("input:focus").count(), 1);
+  await page.fill("input", "no_such_title_fixture");
+  await page.waitForSelector("#empty");
+  await page.keyboard.press("Escape");
+  await page.click(".filters summary");
+  await page.selectOption("#publisher", "Fixture Press");
+  await page.selectOption("#year", "2015");
+  await page.selectOption("#language", "English");
+  await page.selectOption("#sort", "recent");
+  await fits();
+  for (const type of ["json", "csv"]) {
+    const download = page.waitForEvent("download");
+    await page.click("#" + type);
+    const file = await download;
+    const text = fs.readFileSync(await file.path(), "utf8");
+    assert.ok(text.includes("Fixture Press"));
+    assert.ok(!text.includes("blocked.example.org"));
+  }
+  await page.locator(".book").first().click();
+  await page.waitForSelector(".download-actions");
+  assert.equal(
+    await page.locator(".download-actions .primary").count(),
+    sample.copies.filter((c) => c.status !== "blocked").length,
+  );
+  assert.ok(
+    (await page.locator(".report").first().getAttribute("href")).includes(
+      "issues/new",
+    ),
+  );
+  await page.click(".host summary");
+  await page.setInputFiles("input[type=file]", {
+    name: "test",
+    mimeType: "text/plain",
+    buffer: Buffer.from("sample"),
+  });
+  await page.getByText("Checksum matches.").waitFor();
+  await fits();
+  await page.click(".save-book");
+  await page.click("#saved");
+  await page.waitForSelector(".book");
+  await page.click("nav a");
+  await page.waitForSelector(".guide");
+  await fits();
+  await page.click("#theme");
+  await page.click("#library");
+  await page.waitForSelector(".book");
+  await fits();
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log(width + "px passed");
+}
+(async () => {
+  const browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL || "msedge",
+    headless: true,
+  });
+  try {
+    for (const width of [1150, 680, 390, 320]) await check(browser, width);
+  } finally {
+    await browser.close();
+  }
+})();

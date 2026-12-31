@@ -83,17 +83,45 @@ async function enrich(books, { fetch, cacheDir }) {
       await fetch("https://openlibrary.org" + path + ".json", "GET"),
     );
   }
+  let fallbackAvailable = true;
   for (const book of books) {
-    const entry = cache[book.isbn];
+    let entry = cache[book.isbn];
+    if (
+      fallbackAvailable &&
+      book.isbn &&
+      Date.now() < deadline &&
+      ((!entry?.author && !book.author) ||
+        (!entry?.title && !book.title) ||
+        (!entry && !book.language))
+    ) {
+      try {
+        const extra = await googleBooks(book.isbn, fetch);
+        if (extra) {
+          entry ??= { version: 1, time: Date.now() };
+          for (const [key, value] of Object.entries(extra))
+            entry[key] ||= value;
+          cache[book.isbn] = entry;
+        }
+      } catch {
+        fallbackAvailable = false;
+        console.warn("Fallback metadata unavailable for ISBN", book.isbn);
+      }
+    }
     if (
       entry &&
-      !entry.checkedWork &&
+      (!entry.checkedWork || (!entry.languageChecked && !book.language)) &&
       Date.now() < deadline &&
       /^\/books\/OL\d+M$/.test(entry.edition) &&
-      ((!book.summary && !entry.summary) || (!book.topic && !entry.topic))
+      ((!book.summary && !entry.summary) ||
+        (!book.topic && !entry.topic) ||
+        (!book.language && !entry.languageChecked))
     ) {
       try {
         const edition = await lookup(entry.edition);
+        entry.language = languageName(
+          edition.languages?.[0]?.key?.split("/").pop(),
+        );
+        entry.languageChecked = true;
         entry.summary ||= description(edition);
         entry.topic ||= classify(edition.subjects);
         const key = edition.works?.[0]?.key;
@@ -117,6 +145,7 @@ async function enrich(books, { fetch, cacheDir }) {
       "year",
       "summary",
       "topic",
+      "language",
     ]) {
       if (!book[field] && typeof entry?.[field] === "string")
         book[field] = entry[field];
@@ -176,21 +205,50 @@ async function cacheCovers(books, { fetch, cacheDir, output }) {
         fs.mkdirSync(cacheDir + "/covers", { recursive: true });
         fs.writeFileSync(file, bytes);
       } catch {
-        /* Fall back to an older cached jacket or browser lookup. */
+        /* Keep the cached jacket or use the generated cover. */
       }
     }
     if (fs.existsSync(file)) {
       let type;
+      const bytes = fs.readFileSync(file);
       try {
-        type = imageType(fs.readFileSync(file));
+        type = imageType(bytes);
       } catch {
         continue;
       }
-      const relative = "covers/" + key + "." + type;
+      const relative = "covers/" + hash(bytes) + "." + type;
       fs.mkdirSync(output + "/covers", { recursive: true });
-      fs.copyFileSync(file, output + "/" + relative);
+      const target = output + "/" + relative;
+      if (!fs.existsSync(target)) fs.writeFileSync(target, bytes);
       book.coverUrl = relative;
     }
   }
 }
-module.exports = { enrich, cacheCovers };
+function languageName(code) {
+  if (!/^[a-z]{2,3}$/i.test(code || "")) return "";
+  return new Intl.DisplayNames(["en"], { type: "language" }).of(code);
+}
+async function googleBooks(isbn, fetch) {
+  const data = JSON.parse(
+    await fetch(
+      "https://www.googleapis.com/books/v1/volumes?q=isbn:" +
+        isbn +
+        "&maxResults=3",
+      "GET",
+    ),
+  );
+  const info = data.items
+    ?.map((x) => x.volumeInfo)
+    .find((v) => v?.industryIdentifiers?.some((i) => i.identifier === isbn));
+  if (!info) return;
+  return {
+    title: info.title,
+    author: info.authors?.join(", "),
+    publisher: info.publisher,
+    year: info.publishedDate?.match(/^\d{4}/)?.[0],
+    language: languageName(info.language),
+    summary: description(info),
+    topic: classify(info.categories),
+  };
+}
+module.exports = { enrich, cacheCovers, googleBooks };

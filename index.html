@@ -5,24 +5,29 @@
         <meta name="referrer" content="no-referrer" />
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://covers.openlibrary.org https://*.archive.org; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+            content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Nira’s Archive</title>
         <link rel="icon" href="assets/fav.jpg" />
         <link
-            rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap"
+            rel="preload"
+            href="assets/fonts/outfit.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
         />
         <link rel="stylesheet" href="style/theme.css" />
         <link rel="stylesheet" href="style/archive.css" />
         <link rel="stylesheet" href="style/books.css" />
         <script defer src="scripts/library.js"></script>
         <script defer src="scripts/covers.js"></script>
+        <script defer src="scripts/tools.js"></script>
         <script defer src="scripts/book.js"></script>
         <script defer src="scripts/archive.js"></script>
     </head>
     <body>
+        <a class="skip" href="#content">Skip to content</a>
         <header class="topbar">
             <div class="wrap topbar-inner">
                 <a class="brand" href="./index.html"
@@ -37,6 +42,7 @@
                     <button id="library" aria-pressed="true">Library</button>
                     <button id="saved" aria-pressed="false">Saved</button>
                     <button id="about">About</button>
+                    <a href="./index.html?contribute">Contribute</a>
                 </nav>
                 <a
                     class="source-link"
@@ -51,7 +57,7 @@
                 ></button>
             </div>
         </header>
-        <main class="wrap">
+        <main id="content" class="wrap" tabindex="-1">
             <div class="shelf-heading">
                 <h1>Books Archive</h1>
                 <output id="count" aria-live="polite"></output>
@@ -90,11 +96,31 @@
                 </select>
                 <select id="sort" aria-label="Sort books">
                     <option value="">Featured</option>
+                    <option value="recent">Recently added</option>
                     <option value="title">Title A–Z</option>
                     <option value="author">Author A–Z</option>
                 </select>
             </div>
-            <p id="catalog-error" role="alert" hidden></p>
+            <details class="filters">
+                <summary>More filters and export</summary>
+                <div class="filter-row">
+                    <select id="publisher" aria-label="Publisher">
+                        <option value="">All publishers</option>
+                    </select>
+                    <select id="year" aria-label="Publication year">
+                        <option value="">All years</option>
+                    </select>
+                    <select id="language" aria-label="Language">
+                        <option value="">All languages</option>
+                    </select>
+                    <button class="primary" id="clear">Clear filters</button>
+                </div>
+                <div class="export">
+                    Export results
+                    <button class="primary" id="json">JSON</button>
+                    <button class="primary" id="csv">CSV</button>
+                </div>
+            </details>
             <section id="shelf" aria-label="Books"></section>
             <button id="more" hidden>Show more books</button>
             <section hidden id="empty">
@@ -133,17 +159,62 @@
             <p>
                 Nira’s Archive indexes programming books hosted by contributors.
                 Each host controls its own files. Select a cover to see the
-                details and reading options.
+                details and download links.
             </p>
             <p>
                 Saved books stay in this browser. Clearing site data removes the
                 list.
             </p>
-            <a
-                href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md"
-                >Contribute books ↗</a
-            >
+            <a href="./index.html?contribute">Contribute books ↗</a>
         </dialog>
+        <template id="contribution">
+            <a class="back-link" href="./index.html">← Back to library</a>
+            <article class="guide">
+                <h1>Contribute a book</h1>
+                <p>
+                    Share programming books you have permission to distribute.
+                    Use a permanent HTTPS link that opens without signing in.
+                </p>
+                <h2>1. Find the edition</h2>
+                <p>
+                    Search the library for the ISBN on the copyright page. If
+                    that edition already exists, add your link to its
+                    <code>mirrors</code> list.
+                </p>
+                <h2>2. Add a book or mirror</h2>
+                <p>
+                    Edit
+                    <a
+                        href="https://github.com/nira-community/archive/edit/main/data/books.json"
+                        >data/books.json</a
+                    >. For a new edition, add an object inside the array.
+                    Replace the sample link with your own.
+                </p>
+                <pre><code>{
+  "isbn": "9781484200773",
+  "url": "https://example.org/book.pdf",
+  "mirrors": [
+    { "name": "Backup", "url": "https://example.net/book.epub" }
+  ]
+}</code></pre>
+                <p>
+                    Omit <code>mirrors</code> if you have one link. Add
+                    <code>format</code> for a sharing page and
+                    <code>sha256</code> for a file checksum. If the ISBN lookup
+                    fails, provide a title and author.
+                </p>
+                <h2>3. Submit for review</h2>
+                <p>
+                    Check the links in a private window and open a pull request.
+                    Never include passwords or temporary access tokens.
+                </p>
+                <a
+                    class="primary"
+                    href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md"
+                    >Full contribution guide</a
+                >
+            </article>
+        </template>
         <template id="book-page">
             <a class="back-link" href="./index.html">← Back to library</a>
             <section class="book-overview">
@@ -154,11 +225,17 @@
                     <p class="by"></p>
                     <p class="summary"></p>
                     <dl class="facts"></dl>
-                    <button class="primary save-book"></button>
+                    <div class="book-actions">
+                        <button class="primary save-book"></button
+                        ><button class="primary copy-link">Copy link</button
+                        ><button class="primary share" hidden>Share</button
+                        ><span role="status"></span>
+                    </div>
                 </div>
             </section>
             <section class="downloads">
                 <h2>Downloads</h2>
+                <p class="check-note"></p>
                 <ul></ul>
             </section>
         </template>
@@ -168,7 +245,15 @@
                     <strong></strong>
                     <span></span>
                 </div>
-                <a class="primary" target="_blank" rel="noopener noreferrer"></a>
+                <div class="download-actions">
+                    <a class="report" target="_blank" rel="noopener noreferrer"
+                        >Report</a
+                    ><a
+                        class="primary"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    ></a>
+                </div>
             </li>
         </template>
     </body>

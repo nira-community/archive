@@ -51,7 +51,16 @@ async function request(url, method, options = {}) {
       (res) => {
         res.on("error", reject);
         if (method === "HEAD" || options.probe) {
-          resolve(res.statusCode);
+          const h = res.headers;
+          const size = Number(
+            h["content-range"]?.split("/")[1] ?? h["content-length"],
+          );
+          resolve({
+            code: res.statusCode,
+            location: h.location,
+            type: h["content-type"],
+            size: Number.isSafeInteger(size) ? size : 0,
+          });
           res.destroy();
           return;
         }
@@ -95,8 +104,8 @@ async function request(url, method, options = {}) {
         const chunks = [];
         res.on("data", (chunk) => {
           length += chunk.length;
-          if (length > 2_000_000)
-            res.destroy(new Error("Catalog exceeds 2 MB"));
+          if (length > (options.limit || 2_000_000))
+            res.destroy(new Error("Response exceeds size limit"));
           else chunks.push(chunk);
         });
         res.on("end", () =>

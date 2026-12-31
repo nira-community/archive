@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { registry, readCatalog } = require("./catalog.js");
 const { indexBooks, searchIndex } = require("./library.js");
-const { hash, write } = require("./cache.cjs");
+const { hash, write, read } = require("./cache.cjs");
 const { enrich, cacheCovers } = require("./metadata.cjs");
 const updateHistory = require("./history.cjs");
 const request = require("./network.cjs");
@@ -22,6 +22,8 @@ async function prepareSite(books, options) {
     "index.html",
     "style",
     "assets/fav.jpg",
+    "assets/fonts",
+    "scripts/tools.js",
     "scripts/archive.js",
     "scripts/book.js",
     "scripts/library.js",
@@ -84,6 +86,16 @@ async function build() {
   for (const book of books)
     if (book.coverUrl.startsWith("assets/")) checkLocal(book.coverUrl);
   await enrich(books, options);
+  const path = options.cacheDir + "/added.json",
+    added = read(path, {}),
+    today = new Date().toISOString();
+  if (!Object.keys(added).length) {
+    for (const event of read(options.cacheDir + "/history.json", {}).events ||
+      [])
+      if (event.action === "added") added[event.id] ??= event.time;
+  }
+  for (const book of books) book.addedAt = added[book.id] ??= today;
+  write(path, added);
   console.log(books.length + " public books.");
   if (process.argv.includes("--pages")) {
     await prepareSite(
@@ -93,20 +105,14 @@ async function build() {
     updateHistory(books, options.cacheDir);
   } else {
     const local = books.map((book) => ({ ...book }));
-    const custom = local.filter(
-      (book) =>
-        book.coverUrl.startsWith("https://") &&
-        !book.coverUrl.startsWith("https://covers.openlibrary.org/"),
-    );
-    if (custom.length) {
-      await cacheCovers(custom, {
-        ...options,
-        output: options.cacheDir + "/local",
-      });
-      for (const book of custom)
-        if (book.coverUrl)
-          book.coverUrl = options.cacheDir + "/local/" + book.coverUrl;
-    }
+    const remote = local.filter((book) => !book.coverUrl.startsWith("assets/"));
+    await cacheCovers(remote, {
+      ...options,
+      output: options.cacheDir + "/local",
+    });
+    for (const book of remote)
+      if (book.coverUrl)
+        book.coverUrl = options.cacheDir + "/local/" + book.coverUrl;
     refreshLocal(local);
   }
   backup(books, options.cacheDir);

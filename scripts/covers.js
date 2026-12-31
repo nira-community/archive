@@ -72,49 +72,26 @@ function motif(number) {
       return repeat(10, (i) => `<path d="M${12 * i} 132l50 -125 48 125Z"/>`);
   }
 }
-// Prefer an explicit image, then try the edition's ISBN. The drawn jacket stays
-// visible until a usable image has loaded, including when reading offline.
-function coverSources({ coverUrl, isbn }) {
-  const sources =
-    coverUrl &&
-    (!coverUrl.startsWith("https:") ||
-      coverUrl.startsWith("https://covers.openlibrary.org/"))
-      ? [coverUrl]
-      : [];
-  const code = String(isbn ?? "")
-    .replace(/[\s-]/g, "")
-    .toUpperCase();
-  if (/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(code)) {
-    sources.push(
-      `https://covers.openlibrary.org/b/isbn/${code}-M.jpg?default=false`,
-    );
-  }
-  return sources;
-}
-
+// Keep the generated cover until a locally cached image loads.
 function loadCover(cover, book) {
-  const sources = coverSources(book);
-  if (!sources.length) return;
-
+  if (!book.coverUrl || book.coverUrl.startsWith("https:")) return;
   const image = new Image();
   image.alt = "";
   image.loading = "lazy";
-  image.referrerPolicy = "no-referrer";
+  image.decoding = "async";
   image.style.visibility = "hidden";
-  function next() {
-    if (sources.length) image.src = sources.shift();
-    else image.remove();
-  }
-  image.onerror = next;
+  image.onerror = () => image.remove();
   image.onload = () => {
-    if (image.naturalWidth <= 1) return next();
+    if (image.naturalWidth <= 1) {
+      image.remove();
+      return;
+    }
     image.style.visibility = "visible";
     cover.replaceChildren(image);
   };
+  image.src = book.coverUrl;
   cover.append(image);
-  next();
 }
-
 function jacket(book) {
   const cover = document.createElement("span");
   const index = book.cover ?? 0;

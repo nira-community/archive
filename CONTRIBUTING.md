@@ -26,7 +26,7 @@ You don’t need a server. A Google Drive or Dropbox sharing link works.
 
 Only `isbn` and `url` are needed when the lookup succeeds. Include `topic` for filtering and `format` for sharing links that hide the file extension.
 
-Open Library fills in available details, including descriptions and topics inferred from subjects. Your values take priority. If there’s no ISBN or the lookup fails, include `title` and `author` as in the mirror example.
+Open Library provides metadata. Google Books is a fallback for missing records or required fields when available. Add `language` as a name such as `English` if needed. Your values take priority. If there’s no ISBN or the lookup fails, include `title` and `author` as in the mirror example.
 
 Set `name` on a book to label its link. The default is the source name in [data/sources.json](data/sources.json). Put any corrections directly in the book entry in `data/books.json`.
 
@@ -48,7 +48,7 @@ A mirror is another link to the **same edition**. Add `mirrors` to the existing 
 }
 ```
 
-Each link opens on its host. For sharing pages, specify `format` as `PDF` or `EPUB` to show the file type.
+Each link opens on its host. A book or named mirror can include `size` in bytes and a `sha256` checksum of 64 hexadecimal characters. Readers can check files up to 128 MiB locally without uploading them. For sharing pages, specify `format` as `PDF` or `EPUB` to show the file type.
 
 ## ISBN and covers
 

@@ -8,12 +8,10 @@ function backup(books, cacheDir) {
   const snapshot = {
     sources: require("../data/sources.json"),
     books: require("../data/books.json"),
-    resolved: books.map(({ copies, id, ...book }) => {
-      const [primary, ...mirrors] = copies.map(({ name, url, format }) => ({
-        name,
-        url,
-        format,
-      }));
+    resolved: books.map(({ copies, id, feedTime, addedAt, ...book }) => {
+      const [primary, ...mirrors] = copies.map(
+        ({ name, url, format, sha256 }) => ({ sha256, name, url, format }),
+      );
       return { ...book, ...primary, mirrors };
     }),
   };
