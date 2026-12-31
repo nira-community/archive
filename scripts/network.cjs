@@ -31,7 +31,7 @@ function lookup(host, options, done) {
   });
 }
 
-async function request(url, method) {
+async function request(url, method, options = {}) {
   const target = httpsUrl(url);
   return new Promise((resolve, reject) => {
     const req = https.request(
@@ -42,13 +42,46 @@ async function request(url, method) {
         family: 4,
         agent: false,
         signal: AbortSignal.timeout(10000),
-        headers: { "User-Agent": "Nira-Archive/1.0" },
+        headers: {
+          "User-Agent":
+            "Nira-Archive/1.0 (https://github.com/nira-community/archive)",
+          ...options.headers,
+        },
       },
       (res) => {
         res.on("error", reject);
         if (method === "HEAD") {
           resolve(res.statusCode);
           res.resume();
+          return;
+        }
+        if (options.detailed && res.statusCode === 304) {
+          res.resume();
+          resolve({ unchanged: true });
+          return;
+        }
+        if (
+          options.binary &&
+          [301, 302, 307, 308].includes(res.statusCode) &&
+          (options.hops || 0) < 4
+        ) {
+          res.resume();
+          try {
+            const next = httpsUrl(res.headers.location, target);
+            if (
+              next.hostname !== "covers.openlibrary.org" &&
+              !/^(?:[a-z0-9-]+\.)*archive\.org$/.test(next.hostname)
+            )
+              throw Error("Unexpected cover redirect");
+            resolve(
+              request(next.href, "GET", {
+                binary: true,
+                hops: (options.hops || 0) + 1,
+              }),
+            );
+          } catch (error) {
+            reject(error);
+          }
           return;
         }
         if (res.statusCode !== 200) {
@@ -64,7 +97,19 @@ async function request(url, method) {
             res.destroy(new Error("Catalog exceeds 2 MB"));
           else chunks.push(chunk);
         });
-        res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+        res.on("end", () =>
+          resolve(
+            options.binary
+              ? { body: Buffer.concat(chunks) }
+              : options.detailed
+                ? {
+                    text: Buffer.concat(chunks).toString("utf8"),
+                    etag: res.headers.etag,
+                    modified: res.headers["last-modified"],
+                  }
+                : Buffer.concat(chunks).toString("utf8"),
+          ),
+        );
       },
     );
     req.on("error", reject);

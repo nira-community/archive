@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { registry, readCatalog, merge } = require("./catalog.js");
-const sync = require("./sync.cjs");
+const { registry, readCatalog, merge } = require("../scripts/catalog.js");
+const sync = require("../scripts/sync.cjs");
 const sources = registry([
   { name: "One", url: "https://one.example.org/library/books.json" },
   { name: "Two", url: "https://two.example.org/books.json" },
@@ -73,7 +73,7 @@ test("check links, prefer live copies and survive contributor outages", async ()
   fs.rmdirSync(cacheDir);
 });
 
-const { indexBooks, findBooks } = require("./library.js");
+const { indexBooks, findBooks } = require("../scripts/library.js");
 
 test("copy metadata only describes its host, format, preview and link health", () => {
   const [item] = readCatalog(

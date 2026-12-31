@@ -15,6 +15,7 @@
         <script defer src="scripts/library.js"></script>
         <script defer src="scripts/reader.js"></script>
         <script defer src="scripts/covers.js"></script>
+        <script defer src="scripts/book.js"></script>
         <script defer src="scripts/archive.js"></script>
     </head>
     <body>
@@ -109,12 +110,12 @@
         </footer>
         <template id="book-card">
             <article>
-                <button class="book">
+                <a class="book">
                     <span class="meta"
                         ><strong></strong><span class="author"></span
                         ><small></small
                     ></span>
-                </button>
+                </a>
                 <button class="icon bookmark"></button>
             </article>
         </template>
@@ -139,24 +140,36 @@
                 >Contribute books ↗</a
             >
         </dialog>
-        <dialog id="detail">
-            <button
-                class="icon close"
-                data-icon="close"
-                aria-label="Close"
-            ></button>
-            <small></small>
-            <h2></h2>
-            <p class="by"></p>
-            <p class="summary"></p>
-            <select id="source-picker" aria-label="Select a source"></select>
-            <p id="source-name"></p>
-            <p class="notice"></p>
-            <div class="actions">
-                <a class="primary" target="_blank" rel="noopener noreferrer"></a
-                ><button class="preview">Preview PDF</button>
-            </div>
-        </dialog>
+        <template id="book-page">
+            <a class="back-link" href="./index.html">← Back to library</a>
+            <section class="book-overview">
+                <div class="book-cover"></div>
+                <div class="book-info">
+                    <small class="topic"></small>
+                    <h1></h1>
+                    <p class="by"></p>
+                    <p class="summary"></p>
+                    <dl class="facts"></dl>
+                    <button class="primary save-book"></button>
+                </div>
+            </section>
+            <section class="downloads">
+                <h2>Downloads</h2>
+                <ul></ul>
+            </section>
+        </template>
+        <template id="download-row">
+            <li>
+                <div class="host">
+                    <strong></strong>
+                    <span></span>
+                </div>
+                <div class="actions">
+                    <button class="preview"></button>
+                    <a class="primary" target="_blank" rel="noopener noreferrer"></a>
+                </div>
+            </li>
+        </template>
         <dialog id="reader">
             <button
                 class="icon close"

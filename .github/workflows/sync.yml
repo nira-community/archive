@@ -1,0 +1,55 @@
+name: Sync Nira's Archive
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/cache@v5
+        with:
+          path: .catalog-cache
+          key: archive-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: archive-v2-
+      - run: node --test tests/*.test.cjs
+      - run: node scripts/validate.cjs
+      - run: node scripts/build.cjs --pages --check-links
+      - uses: actions/upload-artifact@v7
+        with:
+          name: catalog-history
+          path: .catalog-cache/history.json
+          include-hidden-files: true
+          retention-days: 30
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      pages: write
+      id-token: write

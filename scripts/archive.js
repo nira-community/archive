@@ -14,20 +14,29 @@ document
   .querySelectorAll("[data-icon]")
   .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 
+const params = new URLSearchParams(location.search);
+const bookId = params.get("book");
 const heading = $("h1");
 const libraryTitle = heading.textContent;
 const key = "nira.archive.v1";
+let snapshot;
 let state = { saved: [], light: false, list: false };
 try {
-  const stored = JSON.parse(localStorage.getItem(key));
+  snapshot = localStorage.getItem(key);
+  const stored = JSON.parse(snapshot);
   if (Array.isArray(stored?.saved)) state = stored;
 } catch {}
 const saved = new Set(state.saved);
+function toggleSaved(id) {
+  if (!saved.delete(id)) saved.add(id);
+  persist();
+}
 function persist() {
   try {
-    localStorage.setItem(key, JSON.stringify({ ...state, saved: [...saved] }));
+    snapshot = JSON.stringify({ ...state, saved: [...saved] });
+    localStorage.setItem(key, snapshot);
   } catch {
-    $("#count").textContent = "Session only";
+    if ($("#count")) $("#count").textContent = "Session only";
   }
 }
 function theme() {
@@ -51,7 +60,7 @@ function card(book) {
   const item = $("#book-card").content.firstElementChild.cloneNode(true);
   const button = item.querySelector(".book");
   button.prepend(jacket(book));
-  button.onclick = () => showDetails(book);
+  button.href = "./index.html?book=" + encodeURIComponent(book.id);
   item.querySelector("strong").textContent = book.title;
   item.querySelector(".author").textContent = book.author;
   const label = item.querySelector("small");
@@ -76,8 +85,7 @@ function card(book) {
   }
   updateBookmark();
   bookmark.onclick = () => {
-    if (!saved.delete(book.id)) saved.add(book.id);
-    persist();
+    toggleSaved(book.id);
     updateBookmark();
     if (savedOnly) {
       const index = Array.prototype.indexOf.call(shelf.children, item);
@@ -144,6 +152,10 @@ function render(keep = 0) {
 }
 
 function reset(savedView) {
+  if (bookId !== null) {
+    location.href = savedView ? "./index.html?saved" : "./index.html";
+    return;
+  }
   savedOnly = savedView;
   heading.textContent = savedOnly ? "Saved Books" : libraryTitle;
   $("#library").setAttribute("aria-pressed", !savedOnly);
@@ -173,6 +185,7 @@ for (const id of ["grid", "list"])
 search.oninput = topic.onchange = sort.onchange = () => render();
 document.addEventListener("keydown", (event) => {
   if (
+    bookId === null &&
     event.key === "/" &&
     !$("dialog[open]") &&
     event.target !== search &&
@@ -186,13 +199,43 @@ document.addEventListener("keydown", (event) => {
 async function start() {
   theme();
   setView(state.list);
+  if (bookId !== null) $("main").hidden = true;
   try {
     books = await loadLibrary();
+    let migrated = false;
+    for (const book of books)
+      for (const alias of book.aliases || [])
+        if (saved.delete(alias)) {
+          saved.add(book.id);
+          migrated = true;
+        }
+    if (migrated) persist();
+    if (bookId !== null) {
+      renderBook(
+        books.find(
+          (book) => book.id === bookId || book.aliases?.includes(bookId),
+        ),
+      );
+      return;
+    }
     populateTopics();
-    render();
+    if (params.has("saved")) reset(true);
+    else render();
   } catch (error) {
-    $("#catalog-error").textContent = "Catalog unavailable. " + error.message;
-    $("#catalog-error").hidden = false;
+    const message = document.createElement("p");
+    message.setAttribute("role", "alert");
+    $("main").replaceChildren(message);
+    message.textContent = "Catalog unavailable. " + error.message;
+  } finally {
+    $("main").hidden = false;
   }
 }
 start();
+
+// Refresh cached pages after a bookmark or theme change on another page.
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  try {
+    if (localStorage.getItem(key) !== snapshot) location.reload();
+  } catch {}
+});

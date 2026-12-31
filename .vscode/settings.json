@@ -1,0 +1,12 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": ["/data/books.json", "/local/books.json"],
+      "url": "./data/schema.json"
+    },
+    {
+      "fileMatch": ["/data/sources.json"],
+      "url": "./data/sources.schema.json"
+    }
+  ]
+}

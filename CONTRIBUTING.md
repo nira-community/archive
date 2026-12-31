@@ -17,13 +17,14 @@ You don’t need a server. A Google Drive or Dropbox sharing link works.
 
 ```json
 {
-  "title": "Systems Notes",
-  "author": "Example Author",
+  "isbn": "9781484200773",
   "url": "https://drive.google.com/file/d/FILE_ID/view"
 }
 ```
 
-Only `title`, `author` and `url` are required. Add `topic` or `summary` to help readers find the book.
+Open Library fills in the title, author, publisher, year and cover when available. Your values take priority. If there’s no ISBN or the lookup fails, include `title` and `author` as in the mirror example.
+
+Changing the URL keeps bookmarks intact. Without an ISBN, the title, author and year determine the book ID. Set a unique `id` from the start if those fields may change.
 
 ## Add a mirror
 
@@ -64,4 +65,4 @@ After your pull request is merged, the daily build picks up changes to your host
 
 ## Submit your change
 
-Check the links in a private browser window, then open a pull request. To validate locally, run `node scripts/build.cjs` and confirm the expected book count.
+Check the links in a private browser window, then open a pull request. Run `node scripts/validate.cjs --online` to check catalogs and ISBN lookups locally. VS Code suggests fields as you edit.

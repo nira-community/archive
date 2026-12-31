@@ -1,4 +1,5 @@
 // Convert contributor records to plain data before anything reaches the browser.
+const { hash } = require("./cache.cjs");
 function httpsUrl(value, base) {
   const url = new URL(value, base);
   if (
@@ -94,14 +95,42 @@ function readCatalog(rows, source) {
     if (!row || typeof row !== "object") fail("Expected an object.");
     const title = text("title"),
       author = text("author");
-    if (!title || !author) fail("Title and author are required.");
     const copies = readCopies(row, source, base, fail);
-    const id = text("id") || copies[0].url;
-    if (seen.has(id)) fail("Duplicate ID or link.");
-    seen.add(id);
     const isbn = text("isbn").replace(/[\s-]/g, "").toUpperCase();
     if (isbn && !/^(?:\d{9}[\dX]|97[89]\d{10})$/.test(isbn))
       fail("Invalid ISBN.");
+    if (
+      (row.title !== undefined && !title) ||
+      (row.author !== undefined && !author)
+    )
+      fail("Remove blank fields or enter a value.");
+    if (!isbn && (!title || !author))
+      fail("Provide an ISBN or both title and author.");
+    if (isbn) {
+      const score = [...isbn].reduce(
+        (sum, c, i) =>
+          sum +
+          (c === "X" ? 10 : Number(c)) *
+            (isbn.length === 10 ? 10 - i : i % 2 ? 3 : 1),
+        0,
+      );
+      if (score % (isbn.length === 10 ? 11 : 10))
+        fail("Incorrect ISBN check digit.");
+    }
+    const year = row.year == null ? "" : String(row.year);
+    if (year && !/^\d{4}$/.test(year)) fail("Expected a four-digit year.");
+    const explicit = text("id");
+    const id = explicit
+      ? base
+        ? source.url + "#" + explicit
+        : explicit
+      : isbn
+        ? "isbn-" + edition(isbn)
+        : "book-" + hash(identity({ title, author, year })).slice(0, 24);
+    const previousId = base ? source.url + "#" + copies[0].url : copies[0].url;
+    const unique = explicit ? "id:" + explicit : "url:" + copies[0].url;
+    if (seen.has(unique)) fail("Duplicate ID or link.");
+    seen.add(unique);
     let coverUrl = text("coverUrl");
     if (coverUrl && !(!base && /^assets\/[\w./-]+$/.test(coverUrl))) {
       const image = httpsUrl(coverUrl, base);
@@ -113,7 +142,10 @@ function readCatalog(rows, source) {
     if (!Number.isInteger(cover) || cover < 0 || cover > 9)
       fail("Invalid cover number.");
     return {
-      id: base ? source.url + "#" + id : id,
+      id,
+      aliases: explicit ? [] : [previousId],
+      year,
+      publisher: text("publisher"),
       title,
       author,
       isbn,
@@ -126,7 +158,20 @@ function readCatalog(rows, source) {
   });
 }
 
-// Match ISBN-10 with its ISBN-13 equivalent. Without an ISBN only identical URLs merge.
+function identity(book) {
+  // Preserve meaningful punctuation in names such as C++, C# and .NET.
+  const normalize = (value) =>
+    value
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\s,;:!?"“”‘’'–—-]+/gu, " ")
+      .trim();
+  return JSON.stringify([
+    normalize(book.title),
+    normalize(book.author),
+    book.year || "",
+  ]);
+}
 function edition(isbn) {
   if (isbn.length !== 10) return isbn;
   const digits = "978" + isbn.slice(0, 9);
@@ -138,20 +183,42 @@ function edition(isbn) {
 }
 
 function merge(records) {
-  const editions = new Map(),
+  const titles = new Map(),
+    editions = new Map(),
     links = new Map(),
     ids = new Set(),
     books = [];
   for (const record of records) {
     const primary = record.copies[0];
     const key = edition(record.isbn);
-    const existing = links.get(primary.url) || (key && editions.get(key));
+    const titleKey = identity(record);
+    const existing =
+      links.get(primary.url) ||
+      (key ? editions.get(key) : titles.get(titleKey));
+    if (existing?.isbn && key && edition(existing.isbn) !== key)
+      throw new Error("Conflicting ISBNs for a single URL");
     const book = existing || { ...record, copies: [] };
     if (!existing) {
       if (ids.has(book.id)) throw new Error("Duplicate book ID: " + book.id);
       ids.add(book.id);
       books.push(book);
     }
+    if (existing) {
+      book.aliases = [
+        ...new Set([...book.aliases, record.id, ...record.aliases]),
+      ].filter((id) => id !== book.id);
+      for (const field of [
+        "isbn",
+        "title",
+        "author",
+        "year",
+        "publisher",
+        "summary",
+        "coverUrl",
+      ])
+        book[field] ||= record[field];
+    }
+    if (!key) titles.set(titleKey, book);
     for (const copy of record.copies) {
       if (links.has(copy.url)) continue;
       book.copies.push(copy);

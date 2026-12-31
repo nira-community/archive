@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const { createHash } = require("node:crypto");
+const { hash, read, write, day } = require("./cache.cjs");
 const { readCatalog, merge } = require("./catalog.js");
 const request = require("./network.cjs");
 
@@ -7,21 +7,31 @@ function parse(text, source) {
   return readCatalog(JSON.parse(text.replace(/^\uFEFF/, "")), source);
 }
 
-async function remote(source, fetch, cacheDir) {
-  const key = createHash("sha256").update(source.url).digest("hex");
-  const path = cacheDir + "/" + key + ".json";
+async function remote(source, fetch, cacheDir, strict) {
+  const path = cacheDir + "/" + hash(source.url) + ".json";
+  const cached = read(path);
+  const headers = {};
+  if (cached?.etag) headers["If-None-Match"] = cached.etag;
+  if (cached?.modified) headers["If-Modified-Since"] = cached.modified;
   try {
-    const text = await fetch(source.url, "GET");
-    const books = parse(text, source);
-    fs.mkdirSync(cacheDir, { recursive: true });
-    fs.writeFileSync(path, JSON.stringify({ time: Date.now(), text }));
+    const response = await fetch(source.url, "GET", {
+      headers,
+      detailed: true,
+    });
+    const next = response.unchanged
+      ? cached
+      : typeof response === "string"
+        ? { text: response }
+        : response;
+    const books = parse(next.text, source);
+    write(path, { ...next, time: Date.now() });
     return books;
   } catch (error) {
+    if (strict) throw error;
     console.warn("Source unavailable:", source.name, error.message);
-    if (fs.existsSync(path)) {
+    if (cached) {
       try {
-        const cached = JSON.parse(fs.readFileSync(path, "utf8"));
-        if (Date.now() - cached.time < 7 * 86400000) {
+        if (Date.now() - cached.time < 7 * day) {
           console.warn("Using previous catalog for", source.name);
           return parse(cached.text, source);
         }
@@ -33,7 +43,10 @@ async function remote(source, fetch, cacheDir) {
   }
 }
 
-async function checkLinks(books, fetch, eligible) {
+async function checkLinks(books, fetch, eligible, cacheDir) {
+  const path = cacheDir + "/health.json";
+  const previous = read(path, {}),
+    current = {};
   const queue = books
     .flatMap((book) => book.copies)
     .filter((copy) => eligible.has(copy));
@@ -41,16 +54,26 @@ async function checkLinks(books, fetch, eligible) {
   async function worker() {
     while (queue.length) {
       const copy = queue.pop();
+      const key = hash(copy.url);
+      copy.lastSuccess = previous[key]?.lastSuccess || null;
+      copy.checkedAt = new Date().toISOString();
       try {
         const code = await fetch(copy.url, "HEAD");
         if (code >= 200 && code < 300) copy.status = "available";
+        if (copy.status === "available") copy.lastSuccess = copy.checkedAt;
         if (code === 404 || code === 410) copy.status = "missing";
       } catch {
         /* Keep unknown links usable. */
       }
+      current[key] = {
+        status: copy.status,
+        lastSuccess: copy.lastSuccess,
+        checkedAt: copy.checkedAt,
+      };
     }
   }
   await Promise.all(Array.from({ length: 5 }, worker));
+  write(path, current);
   const rank = { available: 0, unchecked: 1, missing: 2 };
   for (const book of books)
     book.copies.sort((a, b) => rank[a.status] - rank[b.status]);
@@ -58,7 +81,12 @@ async function checkLinks(books, fetch, eligible) {
 
 async function sync(
   sources,
-  { check = false, fetch = request, cacheDir = ".catalog-cache" } = {},
+  {
+    check = false,
+    strict = false,
+    fetch = request,
+    cacheDir = ".catalog-cache",
+  } = {},
 ) {
   const records = [];
   const eligible = new Set();
@@ -67,7 +95,7 @@ async function sync(
     const rows =
       source.url === "./books.json"
         ? parse(fs.readFileSync("data/books.json", "utf8"), source)
-        : await remote(source, fetch, cacheDir);
+        : await remote(source, fetch, cacheDir, strict);
     if (rows === null) {
       failed = true;
       continue;
@@ -88,7 +116,7 @@ async function sync(
   const books = merge(records);
   if (!books.length && failed)
     throw new Error("No usable books. Refusing to replace the catalog.");
-  if (check) await checkLinks(books, fetch, eligible);
+  if (check) await checkLinks(books, fetch, eligible, cacheDir);
   return books;
 }
 module.exports = sync;

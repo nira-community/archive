@@ -1,50 +1,11 @@
-name: Deploy Nira's Archive
-
-on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: '17 4 * * *'
-  workflow_dispatch:
-
+name: Publish Nira's Archive
+on: workflow_call
 permissions:
-  contents: read
-
-concurrency:
-  group: github-pages
-  cancel-in-progress: false
-
+  pages: write
+  id-token: write
 jobs:
-  build:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/cache@v5
-        with:
-          path: .catalog-cache
-          key: catalogs-${{ github.run_id }}
-          restore-keys: catalogs-
-
-      - name: Test catalog merging
-        run: node --test scripts/catalog.test.cjs
-
-      - name: Sync contributors and build public site
-        run: node scripts/build.cjs --pages --check-links
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
