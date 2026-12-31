@@ -35,8 +35,10 @@ function persist() {
   try {
     snapshot = JSON.stringify({ ...state, saved: [...saved] });
     localStorage.setItem(key, snapshot);
+    return true;
   } catch {
     if ($("#count")) $("#count").textContent = "Session only";
+    return false;
   }
 }
 function theme() {
@@ -47,7 +49,7 @@ function theme() {
 let books = [];
 const cards = new Map();
 let savedOnly = false;
-const search = $("input"),
+const search = $('input[type="search"]'),
   topic = $("#topic"),
   sort = $("#sort");
 function populateTopics() {
@@ -123,6 +125,7 @@ more.onclick = () => {
 };
 
 function render(keep = 0) {
+  $("#import-status").textContent = "";
   results = findBooks(books, {
     query: search.value,
     topic: topic.value,
@@ -148,7 +151,7 @@ function render(keep = 0) {
   const noSaved = savedOnly && !books.some((book) => saved.has(book.id));
   $("#empty h2").textContent = noSaved ? "No saved books yet" : "No matches";
   $("#empty p").textContent = noSaved
-    ? "Use the bookmark beside a title to save it here."
+    ? "Bookmark a title or import a JSON or CSV export to restore saved books."
     : "Try a different search or choose another topic.";
 }
 
@@ -181,6 +184,54 @@ for (const select of document.querySelectorAll("select"))
   select.onchange = () => render();
 for (const type of ["json", "csv"])
   $("#" + type).onclick = () => exportBooks(results, type);
+
+const picker = $("#import-file");
+const importButton = $("#import");
+importButton.onclick = () => picker.click();
+picker.onchange = async () => {
+  const file = picker.files[0];
+  if (!file) return;
+  picker.value = "";
+  const status = $("#import-status");
+  if (file.size > 16 * 1024 * 1024) {
+    status.textContent = "Choose a JSON or CSV export up to 16 MiB.";
+    return;
+  }
+  importButton.disabled = true;
+  let match;
+  try {
+    const type = file.name.split(".").pop().toLowerCase();
+    match = importBooks(await file.text(), type, books);
+  } catch {
+    status.textContent =
+      "Couldn’t read this file. Choose a JSON or CSV export from Nira’s Archive.";
+    return;
+  } finally {
+    importButton.disabled = false;
+  }
+  const { ids, unmatched } = match;
+  if (!ids.size) {
+    status.textContent = unmatched
+      ? "No matching books in this catalog."
+      : "This export contains no books.";
+    return;
+  }
+  const before = saved.size;
+  for (const id of ids) {
+    if (!saved.has(id)) cards.delete(id);
+    saved.add(id);
+  }
+  const added = saved.size - before;
+  const stored = persist();
+  reset(true);
+  const messages = [];
+  if (added)
+    messages.push(added + (added === 1 ? " book added." : " books added."));
+  if (ids.size > added) messages.push(ids.size - added + " already saved.");
+  if (unmatched) messages.push(unmatched + " not found in this catalog.");
+  if (!stored) messages.push("Saved for this session only.");
+  status.textContent = messages.join(" ");
+};
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && event.target === search) {
     search.value = "";
@@ -237,6 +288,7 @@ async function start() {
       return;
     }
     populateTopics();
+    importButton.disabled = !books.length;
     if (params.has("saved")) reset(true);
     else render();
   } catch (error) {

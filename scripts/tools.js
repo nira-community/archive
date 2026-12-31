@@ -119,6 +119,7 @@ function exportRows(results) {
   return results
     .map(
       ({
+        id,
         title,
         author,
         topic,
@@ -140,6 +141,7 @@ function exportRows(results) {
           }));
         if (!primary) return null;
         return {
+          id,
           title,
           author,
           isbn,
@@ -170,6 +172,7 @@ function csv(rows) {
     "url",
     "size",
     "sha256",
+    "id",
   ];
   const escape = (value) => {
     let text = String(value ?? "");
@@ -196,5 +199,72 @@ function exportBooks(results, type) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
+// A quoted field can span lines. Consume its delimiter in the same step.
+function readCsv(text) {
+  const field = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n?|\n|$)/y;
+  const rows = [];
+  let headers,
+    cells = [];
+  while (field.lastIndex < text.length) {
+    const match = field.exec(text);
+    if (!match) throw Error("Invalid CSV");
+    const [, quoted, plain, delimiter] = match;
+    cells.push(plain ?? quoted.replaceAll('""', '"'));
+    if (delimiter === ",") continue;
+    if (!headers) headers = cells;
+    else {
+      if (headers.length !== cells.length) throw Error("Invalid CSV row");
+      rows.push(
+        Object.fromEntries(
+          headers.map((key, i) => [
+            key,
+            cells[i].replace(/^'(?=\s*[=+@-])/, ""),
+          ]),
+        ),
+      );
+    }
+    cells = [];
+  }
+  if (
+    cells.length ||
+    !headers?.includes("title") ||
+    !headers.includes("author")
+  )
+    throw Error("Invalid export");
+  return rows;
+}
+
+function importBooks(text, type, books) {
+  text = text.replace(/^\uFEFF/, "");
+  const rows = type === "csv" ? readCsv(text) : JSON.parse(text);
+  if (!Array.isArray(rows)) throw Error("Expected a list of books");
+
+  // Older exports lack IDs. Only restore an unambiguous edition.
+  const key = ({ title, author, year }) =>
+    JSON.stringify([title, author, String(year ?? "")]);
+  const catalog = new Map();
+  for (const book of books) {
+    const edition = key(book);
+    catalog.set(edition, catalog.has(edition) ? null : book.id);
+    if (book.isbn) catalog.set("isbn:" + book.isbn, book.id);
+    catalog.set("id:" + book.id, book.id);
+  }
+  const ids = new Set();
+  const missing = new Set();
+  for (const row of rows) {
+    if (typeof row?.title !== "string" || typeof row.author !== "string")
+      throw Error("Invalid book");
+    const ref = row.id
+      ? "id:" + row.id
+      : row.isbn
+        ? "isbn:" + row.isbn
+        : key(row);
+    const id = catalog.get(ref);
+    if (id) ids.add(id);
+    else missing.add(ref);
+  }
+  return { ids, unmatched: missing.size };
+}
+
 if (typeof module !== "undefined")
-  module.exports = { csv, exportRows, relatedBooks };
+  module.exports = { csv, exportRows, importBooks, relatedBooks };

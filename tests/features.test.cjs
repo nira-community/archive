@@ -4,7 +4,12 @@ const { probe, matcher } = require("../scripts/links.cjs");
 const { readCatalog, merge } = require("../scripts/catalog.js");
 const { googleBooks } = require("../scripts/metadata.cjs");
 const { indexBooks, findBooks } = require("../scripts/library.js");
-const { csv, exportRows, relatedBooks } = require("../scripts/tools.js");
+const {
+  csv,
+  exportRows,
+  importBooks,
+  relatedBooks,
+} = require("../scripts/tools.js");
 const source = { name: "Fixture", url: "./books.json" };
 const row = {
   url: "https://books.example.org/b",
@@ -113,10 +118,9 @@ test("metadata search, recent sorting and related titles", () => {
   );
   books[1].addedAt = "2026-02-01";
   assert.equal(findBooks(books, { sort: "recent" })[0].title, "Newer");
-  assert.deepEqual(
-    findBooks(books, { query: "2015 English Press" }),
-    [books[1]],
-  );
+  assert.deepEqual(findBooks(books, { query: "2015 English Press" }), [
+    books[1],
+  ]);
   assert.deepEqual(relatedBooks(books[0], books), [books[1]]);
 });
 test("export filters blocked links and guards spreadsheet formulas", () => {
@@ -128,4 +132,43 @@ test("export filters blocked links and guards spreadsheet formulas", () => {
   const rows = exportRows(books);
   assert.equal(rows[0].url, "https://other.example.org/book");
   assert.ok(csv(rows).includes("'=1+1"));
+});
+
+test("restore current and legacy exports, counting mirror rows once", () => {
+  const books = readCatalog(
+    [
+      { ...row, title: '=Systems, "Volume I"', mirrors: [row.url + "2"] },
+      { ...row, isbn: "9780136108047", url: row.url + "3" },
+    ],
+    source,
+  );
+  books[0].summary = "First line\r\nSecond line";
+  const rows = exportRows(books);
+  const expected = { ids: new Set(books.map((b) => b.id)), unmatched: 0 };
+  for (const type of ["json", "csv"]) {
+    const encode = type === "json" ? JSON.stringify : csv;
+    const text = encode(rows);
+    assert.deepEqual(importBooks(text, type, books), expected);
+    assert.deepEqual(importBooks(text, type, books.slice(1)), {
+      ids: new Set([books[1].id]),
+      unmatched: 1,
+    });
+    const legacy =
+      type === "json"
+        ? JSON.stringify(rows.map(({ id, ...rest }) => rest))
+        : text
+            .replace(",id\r\n", "\r\n")
+            .replace(/,"(?:book|isbn)-[^"]+"/g, "");
+    assert.deepEqual(importBooks("\uFEFF" + legacy, type, books), expected);
+  }
+});
+
+test("reject malformed files and skip ambiguous legacy editions", () => {
+  assert.throws(() => importBooks('title,author\n"broken,quote', "csv", []));
+  assert.throws(() => importBooks("[{}]", "json", []));
+  const books = [
+    { ...row, id: "one" },
+    { ...row, id: "two" },
+  ];
+  assert.equal(importBooks(JSON.stringify([row]), "json", books).unmatched, 1);
 });

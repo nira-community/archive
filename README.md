@@ -4,6 +4,10 @@ We help preserve knowledge from older programming books by keeping a catalog of 
 
 [Browse the archive](https://nira-community.github.io/archive/) · [Contribute a book](CONTRIBUTING.md) · [Report a problem](SECURITY.md)
 
+## Back up and restore saved books
+
+Open **Saved**, clear any filters and export as **JSON** or **CSV**. Choose **Import to Saved** on another device to add matching books without removing existing bookmarks. You can also import a filtered library export. Files are read locally, and only books in the current catalog can be restored.
+
 ## Run locally
 
 With Node.js installed, run `node scripts/build.cjs` from the project folder. Then open `index.html` in your browser.

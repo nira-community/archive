@@ -103,10 +103,18 @@
                     <option value="author">Author A–Z</option>
                 </select>
             </div>
-            <div class="export" role="group" aria-label="Export results">
-                Export results
-                <button class="primary" id="json">JSON</button>
-                <button class="primary" id="csv">CSV</button>
+            <div class="transfers">
+                <div class="export" role="group" aria-label="Export results">
+                    Export results
+                    <button class="primary" id="json">JSON</button>
+                    <button class="primary" id="csv">CSV</button>
+                </div>
+                <button class="primary" id="import" disabled
+                    title="Add books from a JSON or CSV export to Saved Books">
+                    Import to Saved
+                </button>
+                <input type="file" id="import-file" accept=".json,.csv" hidden />
+                <output id="import-status" role="status"></output>
             </div>
             <section id="shelf" aria-label="Books"></section>
             <button id="more" hidden>Show more books</button>

@@ -94,6 +94,30 @@ async function check(browser, width) {
   await page.click(".save-book");
   await page.click("#saved");
   await page.waitForSelector(".book");
+  for (const type of ["json", "csv"]) {
+    const download = page.waitForEvent("download");
+    await page.click("#" + type);
+    const file = await download;
+    const backup = {
+      name: file.suggestedFilename(),
+      mimeType: type === "csv" ? "text/csv" : "application/json",
+      buffer: fs.readFileSync(await file.path()),
+    };
+    await page.click(".bookmark");
+    await page.waitForSelector("#empty");
+    await fits();
+    const chooser = page.waitForEvent("filechooser");
+    await page.click("#import");
+    await (await chooser).setFiles(backup);
+    await page.getByText("1 book added.").waitFor();
+    await page.waitForSelector('.bookmark[aria-pressed="true"]');
+    await fits();
+    await page.setInputFiles("#import-file", backup);
+    await page.getByText("1 already saved.").waitFor();
+    await page.reload();
+    await page.waitForSelector(".book");
+    assert.equal(await page.locator(".book").count(), 1);
+  }
   await page.click("#about");
   await page.waitForSelector(".guide h1");
   assert.ok(page.url().endsWith("?about"));

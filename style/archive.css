@@ -370,6 +370,7 @@ summary:hover,
 .guide a:hover {
   text-decoration: underline;
 }
+.transfers,
 .export,
 .book-actions,
 .download-actions {
@@ -378,10 +379,25 @@ summary:hover,
   align-items: center;
   gap: 10px;
 }
-.export {
+.transfers {
   margin-bottom: 22px;
+  column-gap: 20px;
 }
-.export,
+#import-status {
+  flex-basis: 100%;
+}
+#import-status:empty {
+  display: none;
+}
+@media (max-width: 440px) {
+  .export {
+    flex-basis: 100%;
+  }
+  #import {
+    width: 100%;
+  }
+}
+.transfers,
 .check-note,
 .book-actions [role="status"],
 .report {
@@ -389,7 +405,7 @@ summary:hover,
   overflow-wrap: anywhere;
 }
 .check-note,
-.export {
+.transfers {
   color: var(--muted);
 }
 :disabled {
