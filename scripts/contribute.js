@@ -1,7 +1,40 @@
+async function lookupSummary(info, signal) {
+  const description = (record) => {
+    const text = record?.description?.value ?? record?.description;
+    return typeof text === "string" ? text.trim().slice(0, 4096) : "";
+  };
+  const read = async (key) => {
+    const response = await fetch("https://openlibrary.org" + key + ".json", {
+      signal,
+      credentials: "omit",
+    });
+    if (response.ok) return response.json();
+  };
+  const summary = description(info);
+  if (summary || !/^\/books\/OL\d+M$/.test(info.key)) return summary;
+  const editionInfo = await read(info.key);
+  const work = editionInfo?.works?.[0]?.key;
+  const editionSummary = description(editionInfo);
+  if (editionSummary || !/^\/works\/OL\d+W$/.test(work)) return editionSummary;
+  return description(await read(work));
+}
+
 function setupContribution(catalog, params) {
   const form = $("#proposal");
   const fields = form.elements;
   const review = $("#review");
+  const snippet = $("#catalog-snippet");
+  const code = $("#entry-json");
+  const copyStatus = $("#copy-status");
+  $("#copy-json").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      copyStatus.textContent = "JSON copied.";
+    } catch {
+      window.getSelection().selectAllChildren(code);
+      copyStatus.textContent = "JSON selected. Use your device’s Copy command.";
+    }
+  };
   const error = $("#proposal-error");
   const lookup = $("#lookup");
   const hint = lookup.textContent;
@@ -14,7 +47,7 @@ function setupContribution(catalog, params) {
   };
   const value = (name) => fields.namedItem(name).value.trim();
   const isbn = () => value("isbn").replace(/[\s-]/g, "").toUpperCase();
-  const auto = new Map();
+  const auto = new Set();
   let timer, request, match;
   for (const book of [...catalog].sort((a, b) =>
     a.title.localeCompare(b.title),
@@ -27,6 +60,8 @@ function setupContribution(catalog, params) {
 
   function invalidate() {
     error.textContent = "";
+    snippet.hidden = true;
+    code.textContent = copyStatus.textContent = "";
     review.hidden = true;
     $("#draft").removeAttribute("href");
   }
@@ -63,8 +98,10 @@ function setupContribution(catalog, params) {
 
   function lookupEdition() {
     stopLookup();
-    for (const [name, text] of auto)
-      if (fields[name].value === text) fields[name].value = "";
+    for (const field of auto) {
+      field.readOnly = false;
+      field.value = "";
+    }
     auto.clear();
     const id = isbn();
     lookup.textContent = hint;
@@ -109,19 +146,25 @@ function setupContribution(catalog, params) {
           author: names(info.authors),
           publisher: names(info.publishers),
           year: info.publish_date?.match(/\b\d{4}\b/)?.[0],
+          summary: await lookupSummary(info, controller.signal).catch(() => ""),
         };
+        if (controller !== request) return;
         for (const [name, text] of Object.entries(metadata)) {
           if (
             typeof text !== "string" ||
+            !text.trim() ||
             value(name) ||
             text.length > fields[name].maxLength
           )
             continue;
           fields[name].value = text;
-          auto.set(name, text);
+          fields[name].readOnly = true;
+          auto.add(fields[name]);
         }
-        lookup.textContent =
-          "Check the details from Open Library and edit as needed.";
+        lookup.textContent = auto.size
+          ? "Details from Open Library are locked. Clear the ISBN to enter them manually."
+          : "Check the details you entered below.";
+        if (!value("summary")) lookup.textContent += " Please write a summary.";
         checkEdition();
       } catch {
         if (controller === request)
@@ -196,13 +239,16 @@ function setupContribution(catalog, params) {
           "Enter the title and author for review.",
           !value("bookTitle") ? fields.bookTitle : fields.author,
         );
+      if (!value("topic")) return fail("Enter a topic.", fields.topic);
+      if (!value("summary")) return fail("Write a summary.", fields.summary);
       book = {
         title: value("bookTitle"),
         author: value("author"),
         isbn: isbn(),
         publisher: value("publisher"),
         year: value("year"),
-        topic: "General",
+        topic: value("topic"),
+        summary: value("summary"),
       };
     }
     if (!book) return fail("Choose an existing edition.", fields.target);
@@ -229,11 +275,32 @@ function setupContribution(catalog, params) {
           "This link is already listed. Try a different source.",
           fields.link,
         );
-      const format =
-        value("format") ||
-        url.pathname.match(/\.(pdf|epub)$/i)?.[1].toUpperCase() ||
-        "WEB";
-      detail = format + " · " + url.href;
+      const source = { format: value("format"), url: url.href };
+      detail = source.format + " · " + source.url;
+      const entry =
+        kind === "mirror"
+          ? source
+          : {
+              ...(book.isbn
+                ? { isbn: book.isbn }
+                : {
+                    title: book.title,
+                    author: book.author,
+                    publisher: book.publisher || undefined,
+                    year: book.year || undefined,
+                  }),
+              topic: book.topic,
+              ...source,
+              summary: auto.has(fields.summary) ? undefined : book.summary,
+            };
+      if (kind === "book")
+        detail = [book.topic, book.summary, detail].join("\n\n");
+      code.textContent = JSON.stringify(entry, null, 2);
+      $("#paste-help").textContent =
+        kind === "mirror"
+          ? 'Paste this object into this edition’s "mirrors" array. If needed, add "mirrors": [] first. Separate entries with commas.'
+          : "For a pull request, paste this object before the final ] in data/books.json. Add a comma after the previous book.";
+      snippet.hidden = false;
     }
     const facts = [
       book.author,

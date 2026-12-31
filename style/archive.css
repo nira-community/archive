@@ -545,6 +545,11 @@ code {
   color: var(--ink);
   font: inherit;
 }
+#proposal :is(input, textarea)[readonly] {
+  background: var(--bg-raised);
+  border-color: var(--line);
+  color: var(--muted);
+}
 #proposal textarea {
   resize: vertical;
 }
@@ -595,6 +600,29 @@ code {
 }
 #proposal-detail {
   white-space: pre-wrap;
+}
+#catalog-snippet {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-s);
+}
+.snippet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.snippet-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+#catalog-snippet pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+  margin-bottom: 6px;
 }
 .contribute-links,
 .advanced {

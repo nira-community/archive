@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { hash } = require("../scripts/cache.cjs");
+const { readCatalog } = require("../scripts/catalog.js");
 const site = path.resolve(__dirname, "../_site");
 const root = "https://archive.test/index.html";
 const catalog = JSON.parse(fs.readFileSync(site + "/data/catalog.json"));
@@ -30,10 +31,22 @@ async function check(browser, width) {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin === "https://openlibrary.org") {
+      const headers = { "Access-Control-Allow-Origin": "*" };
+      if (url.pathname === "/books/OL123M.json")
+        return route.fulfill({
+          headers,
+          json: { works: [{ key: "/works/OL123W" }] },
+        });
+      if (url.pathname === "/works/OL123W.json")
+        return route.fulfill({
+          headers,
+          json: { description: { value: "A systems overview." } },
+        });
       return route.fulfill({
-        headers: { "Access-Control-Allow-Origin": "*" },
+        headers,
         json: {
           "ISBN:9781484200773": {
+            key: "/books/OL123M",
             title: "Lookup example",
             authors: [{ name: "First Author" }],
             publishers: [{ name: "Test Press" }],
@@ -177,9 +190,35 @@ async function check(browser, width) {
   };
   await page.waitForSelector("#proposal [type=submit]:enabled");
   await page.fill("[name=isbn]", "9781484200773");
-  await page.getByText(/Check the details from Open Library/).waitFor();
+  await page.getByText(/Details from Open Library are locked/).waitFor();
+  assert.equal(await page.locator(".fields input[readonly]").count(), 4);
+  assert.equal(await page.isEditable("[name=summary]"), false);
+  assert.equal(await page.getAttribute("[name=topic]", "list"), null);
+  await page.fill("[name=topic]", "Machine Learning");
   await page.fill("[name=link]", "https://example.org/fixture.pdf");
+  await page.click("#proposal [type=submit]");
+  assert.equal(await page.isVisible("#review"), false);
+  await page.selectOption("[name=format]", "PDF");
   const body = await preview();
+  const json = await page.textContent("#entry-json");
+  const entry = JSON.parse(json);
+  assert.deepEqual(entry, {
+    isbn: "9781484200773",
+    topic: "Machine Learning",
+    format: "PDF",
+    url: "https://example.org/fixture.pdf",
+  });
+  assert.match(body, /A systems overview/);
+  const source = { name: "Fixture", url: "./books.json" };
+  assert.equal(readCatalog([entry], source)[0].topic, "Machine Learning");
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => {
+      window.copiedEntry = text;
+    };
+  });
+  await page.click("#copy-json");
+  await page.getByText("JSON copied.").waitFor();
+  assert.equal(await page.evaluate(() => window.copiedEntry), json);
   assert.match(body, /First Author · Test Press · 2018/);
   assert.match(body, /PDF · https:\/\/example.org\/fixture.pdf/);
   await page.fill("[name=link]", "https://example.org/?token=example");
@@ -188,17 +227,37 @@ async function check(browser, width) {
   await page.waitForSelector("#proposal-error:not(:empty)");
   await page.fill("[name=isbn]", "9780306406157");
   await page.getByText(/No details available/).waitFor();
+  assert.equal(await page.locator(".fields input[readonly]").count(), 0);
   assert.equal(await page.inputValue("[name=bookTitle]"), "");
   await page.fill("[name=isbn]", "");
   await page.fill("[name=bookTitle]", "Manual entry");
   await page.fill("[name=author]", "Example");
-  await page.fill("[name=link]", "https://example.org/other.epub");
-  assert.match(await preview(), /Manual entry/);
+  await page.fill("[name=link]", "https://example.org/other");
+  await page.selectOption("[name=format]", "EPUB");
+  assert.equal(await page.isEditable("[name=summary]"), true);
+  await page.click("#proposal [type=submit]");
+  assert.equal(await page.isVisible("#review"), false);
+  await page.fill("[name=summary]", "Manual summary.");
+  const manual = await preview();
+  assert.deepEqual(JSON.parse(await page.textContent("#entry-json")), {
+    title: "Manual entry",
+    author: "Example",
+    topic: "Machine Learning",
+    summary: "Manual summary.",
+    format: "EPUB",
+    url: "https://example.org/other",
+  });
+  assert.match(manual, /Manual entry/);
+  assert.match(manual, /EPUB · https:\/\/example.org\/other/);
   if (sample.isbn) {
     await page.fill("[name=isbn]", sample.isbn);
     await page.click("#duplicate button");
     assert.equal(await page.inputValue("[name=target]"), sample.id);
     assert.ok((await preview()).includes(sample.id));
+    assert.deepEqual(JSON.parse(await page.textContent("#entry-json")), {
+      format: "EPUB",
+      url: "https://example.org/other",
+    });
   }
   await page.goto(root + "?book=" + sample.id);
   await page.click("#add-mirror");
@@ -211,6 +270,7 @@ async function check(browser, width) {
   assert.equal(await page.inputValue("[name=target]"), sample.id);
   await page.fill("[name=notes]", "Please correct the year");
   const correction = await preview();
+  assert.equal(await page.isVisible("#catalog-snippet"), false);
   assert.ok(correction.includes(sample.id));
   assert.ok(correction.includes("Please correct the year"));
   assert.ok(!correction.includes(sample.copies[0].url));

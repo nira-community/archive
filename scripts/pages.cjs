@@ -73,7 +73,7 @@ function bookPage(template, book, url) {
       (_, start) => start + article + "</main>",
     )
     .replace(
-      /<title>.*?<\/title>\s*<meta name="description"[^>]*>/,
+      /<title>.*?<\/title>\s*<meta\s+name="description"[^>]*>/,
       () => metadata,
     );
 }

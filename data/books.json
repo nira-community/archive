@@ -3,29 +3,25 @@
     "isbn": "9780136108047",
     "topic": "Systems",
     "format": "EPUB",
-    "url": "https://drive.google.com/file/d/1nSXowe0PAIPWG_RAd9tzmggStc9ke_Fk/view",
-    "summary": "How C programs map to machine instructions, memory and operating system services."
+    "url": "https://drive.google.com/file/d/1nSXowe0PAIPWG_RAd9tzmggStc9ke_Fk/view"
   },
   {
     "isbn": "9780134092669",
     "topic": "Systems",
     "format": "PDF",
-    "url": "https://drive.google.com/file/d/1LmgIHSdK9k8_vlYrCLrLCXwC3U8trci8/view",
-    "summary": "Explore x86-64 code, processor architecture, caches and concurrent programs."
+    "url": "https://drive.google.com/file/d/1LmgIHSdK9k8_vlYrCLrLCXwC3U8trci8/view"
   },
   {
     "isbn": "9781138627000",
     "topic": "Graphics",
     "format": "EPUB",
-    "url": "https://drive.google.com/file/d/1yW8ouasXmfVYA4veXQtuIMPm_CQD7X9C/view",
-    "summary": "The graphics pipeline, shading, lighting and techniques for interactive rendering."
+    "url": "https://drive.google.com/file/d/1yW8ouasXmfVYA4veXQtuIMPm_CQD7X9C/view"
   },
   {
     "isbn": "9781680502718",
     "topic": "Graphics",
     "format": "EPUB",
-    "url": "https://drive.google.com/file/d/1Gh6hH3eVvLAl1CEEjXVk0JlVDx3ZMvUw/view",
-    "summary": "Build a ray tracer one test at a time, from intersections to reflections and refraction."
+    "url": "https://drive.google.com/file/d/1Gh6hH3eVvLAl1CEEjXVk0JlVDx3ZMvUw/view"
   },
   {
     "isbn": "9780136871118",
@@ -33,14 +29,12 @@
     "format": "EPUB",
     "url": "https://drive.google.com/file/d/1HJemrdqg7Uu6KFbtPOauhaC6LJTlWApA/view",
     "title": "A Tour of C++ (3rd ed.)",
-    "author": "Bjarne Stroustrup",
-    "summary": "A guided tour of C++20 language features and the standard library."
+    "author": "Bjarne Stroustrup"
   },
   {
     "isbn": "9781985086593",
     "topic": "Systems",
     "format": "PDF",
-    "url": "https://drive.google.com/file/d/17US0O1rBQQqPWL8_pjG8WXEhXDAl9Oqr/view",
-    "summary": "The 2018 PDF edition covering virtualization, concurrency and persistence."
+    "url": "https://drive.google.com/file/d/17US0O1rBQQqPWL8_pjG8WXEhXDAl9Oqr/view"
   }
 ]

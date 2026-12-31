@@ -9,7 +9,10 @@
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Nira’s Archive</title>
-        <meta name="description" content="Explore older programming books by title, author, topic and ISBN in Nira’s Archive." />
+        <meta
+            name="description"
+            content="Explore older programming books by title, author, topic and ISBN in Nira’s Archive."
+        />
         <link rel="icon" href="assets/fav.jpg" />
         <link
             rel="preload"
@@ -85,18 +88,34 @@
                     ></button>
                 </div>
                 <details class="transfers">
-                    <summary aria-label="Import or export books" title="Import or export books">
+                    <summary
+                        aria-label="Import or export books"
+                        title="Import or export books"
+                    >
                         <span data-icon="transfer"></span>
                         <span>Import / Export</span>
                     </summary>
                     <div class="transfer-panel">
-                        <div class="export" role="group" aria-labelledby="export-label">
+                        <div
+                            class="export"
+                            role="group"
+                            aria-labelledby="export-label"
+                        >
                             <strong id="export-label">Export results</strong>
-                            <button class="primary" id="json" disabled>JSON</button>
-                            <button class="primary" id="csv" disabled>CSV</button>
+                            <button class="primary" id="json" disabled>
+                                JSON
+                            </button>
+                            <button class="primary" id="csv" disabled>
+                                CSV
+                            </button>
                         </div>
-                        <button class="primary" id="import" disabled>Import to Saved</button>
-                        <small>Add books from a JSON or CSV export. Existing bookmarks stay saved.</small>
+                        <button class="primary" id="import" disabled>
+                            Import to Saved
+                        </button>
+                        <small
+                            >Add books from a JSON or CSV export. Existing
+                            bookmarks stay saved.</small
+                        >
                     </div>
                 </details>
             </div>
@@ -220,69 +239,163 @@
             <a class="back-link" href="./index.html">← Back to library</a>
             <article class="guide contribution">
                 <h1>Contribute to the archive</h1>
-                <p>Suggest a change for a maintainer to review. You’ll need a GitHub account to submit it.</p>
+                <p>
+                    Suggest a change for a maintainer to review. You’ll need a
+                    GitHub account to submit it.
+                </p>
                 <form id="proposal">
-                    <label>What would you like to do?
+                    <label
+                        >What would you like to do?
                         <select name="kind">
                             <option value="book">Add a book</option>
                             <option value="mirror">Add a mirror</option>
-                            <option value="correction">Suggest a correction</option>
+                            <option value="correction">
+                                Suggest a correction
+                            </option>
                         </select>
                     </label>
                     <fieldset id="existing" hidden disabled>
-                        <label>Choose a book
+                        <label
+                            >Choose a book
                             <select name="target" required>
                                 <option value="">Select an edition</option>
                             </select>
                         </label>
                     </fieldset>
                     <fieldset id="new-book">
-                        <label>ISBN (optional)
-                            <input name="isbn" maxlength="24" placeholder="10 or 13 digits" aria-describedby="lookup" />
+                        <label
+                            >ISBN (optional)
+                            <input
+                                name="isbn"
+                                maxlength="24"
+                                placeholder="10 or 13 digits"
+                                aria-describedby="lookup"
+                            />
                         </label>
-                        <small id="lookup" role="status">A valid ISBN looks up details on Open Library. You can also enter them below.</small>
+                        <small id="lookup" role="status"
+                            >A valid ISBN looks up details on Open Library. You
+                            can also enter them below.</small
+                        >
                         <div class="fields">
-                            <label>Title<input name="bookTitle" maxlength="180" /></label>
-                            <label>Author<input name="author" maxlength="150" /></label>
-                            <label>Publisher (optional)<input name="publisher" maxlength="120" /></label>
-                            <label>Year (optional)<input name="year" pattern="[0-9]{4}" maxlength="4" inputmode="numeric" placeholder="YYYY" /></label>
+                            <label
+                                >Title<input name="bookTitle" maxlength="180"
+                            /></label>
+                            <label
+                                >Author<input name="author" maxlength="150"
+                            /></label>
+                            <label
+                                >Publisher (optional)<input
+                                    name="publisher"
+                                    maxlength="120"
+                            /></label>
+                            <label
+                                >Year (optional)<input
+                                    name="year"
+                                    pattern="[0-9]{4}"
+                                    maxlength="4"
+                                    inputmode="numeric"
+                                    placeholder="YYYY"
+                            /></label>
                         </div>
+                        <label>Topic
+                            <input name="topic" maxlength="80" required
+                                aria-describedby="topic-help" placeholder="Operating Systems" />
+                        </label>
+                        <small id="topic-help">Enter one short tag in title case, like Graphics or Machine Learning. Leave out # and commas.</small>
+                        <label>Summary
+                            <textarea name="summary" rows="5" maxlength="4096"
+                                placeholder="Briefly describe what the book covers."
+                                required></textarea>
+                        </label>
                         <div id="duplicate" hidden>
                             <p role="status"></p>
-                            <button type="button" class="primary">Add a mirror instead</button>
+                            <button type="button" class="primary">
+                                Add a mirror instead
+                            </button>
                         </div>
                     </fieldset>
                     <fieldset id="source-fields">
-                        <label>Public book link
-                            <input name="link" type="url" maxlength="800" required placeholder="https://" aria-describedby="link-help" />
+                        <label
+                            >Book link
+                            <input
+                                name="link"
+                                type="url"
+                                maxlength="800"
+                                required
+                                placeholder="https://"
+                                aria-describedby="link-help"
+                            />
                         </label>
-                        <small id="link-help">Use an authorized, public HTTPS source. Check that it opens without signing in.</small>
-                        <label>Format
-                            <select name="format">
-                                <option value="">Auto-detect</option>
-                                <option>PDF</option><option>EPUB</option><option value="WEB">Web page</option>
+                        <small id="link-help"
+                            >Make sure provide safe link.</small
+                        >
+                        <label
+                            >Format
+                            <select name="format" required>
+                                <option value="" disabled selected>
+                                    Choose a format
+                                </option>
+                                <option>PDF</option>
+                                <option>EPUB</option>
+                                <option value="WEB">Web page</option>
                             </select>
                         </label>
                     </fieldset>
                     <fieldset id="correction" hidden disabled>
-                        <label>What needs fixing?
-                            <textarea name="notes" rows="4" required maxlength="700" placeholder="Describe the error and your suggested change."></textarea>
+                        <label
+                            >What needs fixing?
+                            <textarea
+                                name="notes"
+                                rows="4"
+                                required
+                                maxlength="700"
+                                placeholder="Describe the error and your suggested change."
+                            ></textarea>
                         </label>
                     </fieldset>
-                    <small>GitHub issues are public. Leave out personal details and private links.</small>
                     <p id="proposal-error" role="alert"></p>
-                    <button class="primary" type="submit" disabled>Preview contribution</button>
+                    <button class="primary" type="submit" disabled>
+                        Preview contribution
+                    </button>
                 </form>
                 <section id="review" hidden aria-labelledby="review-heading">
-                    <h2 id="review-heading" tabindex="-1">Review your contribution</h2>
+                    <h2 id="review-heading" tabindex="-1">
+                        Review your contribution
+                    </h2>
                     <div class="preview-book"></div>
                     <p id="proposal-detail"></p>
-                    <p>Review the draft on GitHub and choose Create to send it. Nothing has been submitted yet.</p>
-                    <a class="primary" id="draft" target="_blank" rel="noopener noreferrer">Continue to GitHub ↗</a>
+                    <p>
+                        Review the draft on GitHub and choose Create to send it.
+                        Nothing has been submitted yet.
+                    </p>
+                    <a
+                        class="primary"
+                        id="draft"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Continue to GitHub ↗</a
+                    >
+                    <section id="catalog-snippet" hidden>
+                        <div class="snippet-heading">
+                            <h3>JSON for data/books.json</h3>
+                            <button type="button" class="primary" id="copy-json">
+                                Copy JSON
+                            </button>
+                        </div>
+                        <p id="paste-help"></p>
+                        <pre><code id="entry-json"></code></pre>
+                        <output id="copy-status" role="status"></output>
+                    </section>
                 </section>
                 <details class="advanced">
                     <summary>Advanced contribution</summary>
-                    <p>Prefer a pull request or want to register a catalog? <a href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md">Read the contributor guide</a>.</p>
+                    <p>
+                        Prefer a pull request or want to register a catalog?
+                        <a
+                            href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md"
+                            >Read the contributor guide</a
+                        >.
+                    </p>
                 </details>
             </article>
         </template>
