@@ -3,10 +3,11 @@
 function indexBooks(records) {
   return records.map((book) => ({
     ...book,
+    topic: book.topic || "General",
     searchText: [
       book.title,
       book.author,
-      book.topic,
+      book.topic || "General",
       book.summary,
       book.isbn,
       book.publisher,

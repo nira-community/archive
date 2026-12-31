@@ -1,5 +1,7 @@
 const linkStatus = {
-  available: "Available at last check.",
+  available: "Link responded at last check.",
+  denied: "Host denied the check. Access may require sign-in.",
+  temporary: "Host temporarily unavailable.",
   missing: "Link unavailable at last check.",
   unchecked: "Availability unverified.",
 };
@@ -15,9 +17,7 @@ function downloadRow(copy, index) {
     copy.format +
     " · " +
     linkStatus[copy.status] +
-    (copy.lastSuccess
-      ? " Last available " + copy.lastSuccess.slice(0, 10)
-      : "");
+    (copy.lastSuccess ? " Last success " + copy.lastSuccess.slice(0, 10) : "");
   link.href = copy.url;
   link.textContent = copy.format === "WEB" ? "Open link" : "Download";
   link.setAttribute(

@@ -75,7 +75,12 @@ function motif(number) {
 // Prefer an explicit image, then try the edition's ISBN. The drawn jacket stays
 // visible until a usable image has loaded, including when reading offline.
 function coverSources({ coverUrl, isbn }) {
-  const sources = coverUrl ? [coverUrl] : [];
+  const sources =
+    coverUrl &&
+    (!coverUrl.startsWith("https:") ||
+      coverUrl.startsWith("https://covers.openlibrary.org/"))
+      ? [coverUrl]
+      : [];
   const code = String(isbn ?? "")
     .replace(/[\s-]/g, "")
     .toUpperCase();

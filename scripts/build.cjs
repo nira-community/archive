@@ -7,15 +7,21 @@ const { enrich, cacheCovers } = require("./metadata.cjs");
 const updateHistory = require("./history.cjs");
 const request = require("./network.cjs");
 const sync = require("./sync.cjs");
+const { backup, recover } = require("./backup.cjs");
+const { checkLocal } = require("./images.cjs");
 process.chdir(path.join(__dirname, ".."));
 
 async function prepareSite(books, options) {
+  if (fs.existsSync("_site"))
+    throw Error(
+      "Move the previous _site output before building a fresh Pages folder.",
+    );
   fs.mkdirSync("_site");
   fs.mkdirSync("_site/data");
   const files = [
     "index.html",
     "style",
-    "assets",
+    "assets/fav.jpg",
     "scripts/archive.js",
     "scripts/book.js",
     "scripts/library.js",
@@ -62,6 +68,12 @@ function refreshLocal(books) {
 }
 
 async function build() {
+  if (process.argv[2] === "--recover") {
+    const output = ".catalog-cache/recovered-" + Date.now();
+    recover(process.argv[3] || "latest", ".catalog-cache", output);
+    console.log("Recovered catalog in", output);
+    return;
+  }
   const sources = registry(require("../data/sources.json"));
   const options = {
     fetch: request,
@@ -69,6 +81,8 @@ async function build() {
     check: process.argv.includes("--check-links"),
   };
   const books = await sync(sources, options);
+  for (const book of books)
+    if (book.coverUrl.startsWith("assets/")) checkLocal(book.coverUrl);
   await enrich(books, options);
   console.log(books.length + " public books.");
   if (process.argv.includes("--pages")) {
@@ -77,7 +91,25 @@ async function build() {
       options,
     );
     updateHistory(books, options.cacheDir);
-  } else refreshLocal(books);
+  } else {
+    const local = books.map((book) => ({ ...book }));
+    const custom = local.filter(
+      (book) =>
+        book.coverUrl.startsWith("https://") &&
+        !book.coverUrl.startsWith("https://covers.openlibrary.org/"),
+    );
+    if (custom.length) {
+      await cacheCovers(custom, {
+        ...options,
+        output: options.cacheDir + "/local",
+      });
+      for (const book of custom)
+        if (book.coverUrl)
+          book.coverUrl = options.cacheDir + "/local/" + book.coverUrl;
+    }
+    refreshLocal(local);
+  }
+  backup(books, options.cacheDir);
 }
 
 build().catch((error) => {

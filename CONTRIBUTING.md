@@ -1,6 +1,6 @@
 # Contribute to Nira’s Archive
 
-Share only books you have permission to distribute. Use stable HTTPS links without private credentials.
+Share only books you have permission to distribute. Use permanent HTTPS links without credentials or signed tokens. Each edition supports up to 10 mirrors.
 
 | I want to… | Edit |
 | --- | --- |
@@ -26,7 +26,7 @@ You don’t need a server. A Google Drive or Dropbox sharing link works.
 
 Only `isbn` and `url` are needed when the lookup succeeds. Include `topic` for filtering and `format` for sharing links that hide the file extension.
 
-Open Library fills in the title, author, publisher, year and cover when available. Your values take priority. If there’s no ISBN or the lookup fails, include `title` and `author` as in the mirror example.
+Open Library fills in available details, including descriptions and topics inferred from subjects. Your values take priority. If there’s no ISBN or the lookup fails, include `title` and `author` as in the mirror example.
 
 Set `name` on a book to label its link. The default is the source name in [data/sources.json](data/sources.json). Put any corrections directly in the book entry in `data/books.json`.
 
@@ -55,7 +55,7 @@ Each link opens on its host. For sharing pages, specify `format` as `PDF` or `EP
 - **Find the ISBN.** Check the copyright page or [search Open Library](https://openlibrary.org/search) by title and author. Match the edition, year and format.
 - **Add it as a string.** For example, the second edition of *Pro Git* in paperback uses `"isbn": "978-1-4842-0077-3"`. Matching ISBNs group copies together. Omit the field if unsure.
 - **Check the cover.** The archive looks it up automatically. To preview it, replace the ISBN in [this cover URL](https://covers.openlibrary.org/b/isbn/9781484200773-M.jpg?default=false) without spaces or hyphens.
-- **Override the cover.** Add an image to `assets/covers/` and set `"coverUrl": "assets/covers/notes.jpg"`. Hosted catalogs can use `"coverUrl": "covers/notes.jpg"` on their own host. If no image loads, the archive generates one.
+- **Override the cover.** Use a JPEG, PNG or WebP up to 2 MB in `assets/covers/` and set `"coverUrl": "assets/covers/notes.jpg"`. Hosted catalogs can use `"coverUrl": "covers/notes.jpg"` on their own host. If no image loads, the archive generates one.
 
 ## Register a hosted catalog
 
@@ -67,7 +67,7 @@ Each link opens on its host. For sharing pages, specify `format` as `PDF` or `EP
 { "name": "My Library", "url": "https://library.example.org/books.json" }
 ```
 
-After your pull request is merged, the daily build picks up changes to your hosted catalog automatically.
+A maintainer should review the host and its links before adding it to the registry. The archive accepts up to 20 catalogs and 10,000 entries in total. Registered catalogs sync daily.
 
 ## Submit your change
 

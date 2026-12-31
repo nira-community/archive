@@ -1,6 +1,31 @@
 const { read, write, day, hash } = require("./cache.cjs");
 const { setTimeout: wait } = require("node:timers/promises");
+const { imageType } = require("./images.cjs");
 
+const topics = [
+  ["Graphics", /computer graphics|ray trac|rendering|opengl|vulkan/i],
+  [
+    "Systems",
+    /operating system|computer architecture|computer systems|kernel|systems programming/i,
+  ],
+  [
+    "Languages",
+    /programming language|c\+\+|python|javascript|rust programming/i,
+  ],
+  ["Databases", /database|\bsql\b/i],
+  ["Networking", /computer network|tcp\/ip/i],
+  ["Algorithms", /algorithms|data structures/i],
+  ["Tools", /version control|\bgit\b/i],
+];
+function classify(subjects) {
+  if (!Array.isArray(subjects)) return;
+  const text = subjects.map((s) => s?.name || s).join(" ");
+  return topics.find(([, pattern]) => pattern.test(text))?.[0];
+}
+function description(item) {
+  const value = item?.description?.value ?? item?.description;
+  if (typeof value === "string") return value.trim().slice(0, 4096);
+}
 function metadata(entry) {
   const names = (list) =>
     list
@@ -8,6 +33,9 @@ function metadata(entry) {
       .filter(Boolean)
       .join(", ");
   return {
+    edition: entry.key,
+    summary: description(entry),
+    topic: classify(entry.subjects),
     title: entry.title,
     author: names(entry.authors),
     publisher: names(entry.publishers),
@@ -22,7 +50,7 @@ async function enrich(books, { fetch, cacheDir }) {
   const cache = read(file, {});
   const ids = [...new Set(books.map((book) => book.isbn).filter(Boolean))];
   const pending = ids.filter(
-    (id) => !cache[id] || Date.now() - cache[id].time > 30 * day,
+    (id) => !cache[id]?.version || Date.now() - cache[id].time > 30 * day,
   );
   for (let i = 0; i < pending.length; i += 20) {
     if (i) await wait(1100);
@@ -38,7 +66,8 @@ async function enrich(books, { fetch, cacheDir }) {
       );
       for (const id of batch) {
         const item = result["ISBN:" + id];
-        if (item?.title) cache[id] = { time: Date.now(), ...metadata(item) };
+        if (item?.title)
+          cache[id] = { version: 1, time: Date.now(), ...metadata(item) };
       }
       write(file, cache);
     } catch (error) {
@@ -46,12 +75,53 @@ async function enrich(books, { fetch, cacheDir }) {
       break;
     }
   }
+  // Optional lookups share a time budget. Missing descriptions never block a build.
+  const deadline = Date.now() + 120000;
+  async function lookup(path) {
+    await wait(1100);
+    return JSON.parse(
+      await fetch("https://openlibrary.org" + path + ".json", "GET"),
+    );
+  }
   for (const book of books) {
     const entry = cache[book.isbn];
-    for (const field of ["title", "author", "publisher", "year"]) {
+    if (
+      entry &&
+      !entry.checkedWork &&
+      Date.now() < deadline &&
+      /^\/books\/OL\d+M$/.test(entry.edition) &&
+      ((!book.summary && !entry.summary) || (!book.topic && !entry.topic))
+    ) {
+      try {
+        const edition = await lookup(entry.edition);
+        entry.summary ||= description(edition);
+        entry.topic ||= classify(edition.subjects);
+        const key = edition.works?.[0]?.key;
+        if (
+          /^\/works\/OL\d+W$/.test(key) &&
+          ((!book.summary && !entry.summary) || (!book.topic && !entry.topic))
+        ) {
+          const work = await lookup(key);
+          entry.summary ||= description(work);
+          entry.topic ||= classify(work.subjects);
+        }
+        entry.checkedWork = true;
+      } catch {
+        console.warn("Optional metadata unavailable for ISBN", book.isbn);
+      }
+    }
+    for (const field of [
+      "title",
+      "author",
+      "publisher",
+      "year",
+      "summary",
+      "topic",
+    ]) {
       if (!book[field] && typeof entry?.[field] === "string")
         book[field] = entry[field];
     }
+    book.topic ||= "General";
     if (!book.title || !book.author)
       throw new Error(
         "No title or author found for ISBN " +
@@ -66,6 +136,7 @@ async function enrich(books, { fetch, cacheDir }) {
     )
       book.coverUrl = entry.cover;
   }
+  write(file, cache);
 }
 
 async function cacheCovers(books, { fetch, cacheDir, output }) {
@@ -79,7 +150,13 @@ async function cacheCovers(books, { fetch, cacheDir, output }) {
         "https://covers.openlibrary.org/b/isbn/" +
           book.isbn +
           "-M.jpg?default=false");
-    if (!url?.startsWith("https://covers.openlibrary.org/b/")) continue;
+    if (!url) continue;
+    if (url.startsWith("assets/")) {
+      fs.cpSync(url, output + "/" + url);
+      continue;
+    }
+    const openLibrary = url.startsWith("https://covers.openlibrary.org/b/");
+    book.coverUrl = "";
     const key = hash(url);
     const file = cacheDir + "/covers/" + key;
     if (
@@ -90,14 +167,12 @@ async function cacheCovers(books, { fetch, cacheDir, output }) {
       try {
         await wait(Math.max(0, last + 1100 - Date.now()));
         last = Date.now();
-        const response = await fetch(url, "GET", { binary: true });
+        const response = await fetch(url, "GET", {
+          binary: true,
+          coverRedirects: openLibrary,
+        });
         const bytes = response.body;
-        if (
-          !Buffer.isBuffer(bytes) ||
-          bytes.length < 200 ||
-          bytes.readUInt16BE(0) !== 0xffd8
-        )
-          throw Error("Invalid JPEG");
+        imageType(bytes);
         fs.mkdirSync(cacheDir + "/covers", { recursive: true });
         fs.writeFileSync(file, bytes);
       } catch {
@@ -105,7 +180,13 @@ async function cacheCovers(books, { fetch, cacheDir, output }) {
       }
     }
     if (fs.existsSync(file)) {
-      const relative = "covers/" + key + ".jpg";
+      let type;
+      try {
+        type = imageType(fs.readFileSync(file));
+      } catch {
+        continue;
+      }
+      const relative = "covers/" + key + "." + type;
       fs.mkdirSync(output + "/covers", { recursive: true });
       fs.copyFileSync(file, output + "/" + relative);
       book.coverUrl = relative;

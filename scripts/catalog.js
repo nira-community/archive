@@ -2,12 +2,38 @@
 const { hash } = require("./cache.cjs");
 
 function httpsUrl(value, base) {
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    value.length > 4096 ||
+    /[\\\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]|%(?:0a|0d|00)/i.test(
+      value,
+    )
+  )
+    throw Error("Invalid URL.");
   const url = new URL(value, base);
+  const sensitive =
+    /^(?:(?:access|refresh|id|auth|oauth|api)?token|api(?:key|secret)|password|passwd|secret|clientsecret|authorization|auth|signature|sig|xamz(?:signature|credential|securitytoken)|xgoogsignature|sessionid|privatekey)$/i;
+  for (const params of [
+    url.searchParams,
+    new URLSearchParams(url.hash.slice(1)),
+  ])
+    for (const key of params.keys())
+      if (
+        sensitive.test(key.replace(/[-_]/g, "")) ||
+        key.toLowerCase() === "key"
+      )
+        throw Error(
+          "Use a permanent link without secrets or signed credentials.",
+        );
   if (
     url.protocol !== "https:" ||
     url.username ||
     url.password ||
     url.port ||
+    url.hostname.endsWith(".") ||
+    url.hostname.includes("..") ||
+    url.hostname.startsWith("[") ||
     !url.hostname.includes(".") ||
     /^[\d.]+$/.test(url.hostname) ||
     /\.(localhost|local|internal)\.?$/i.test(url.hostname)
@@ -20,6 +46,7 @@ function httpsUrl(value, base) {
 }
 
 function registry(rows) {
+  if (rows?.length > 20) throw Error("At most 20 catalogs are supported.");
   if (!Array.isArray(rows) || !rows.length)
     throw new Error("Expected sources in data/sources.json");
   const names = new Set(),
@@ -39,6 +66,7 @@ function registry(rows) {
 function readCopies(row, source, base, fail) {
   const mirrors = row.mirrors === undefined ? [] : row.mirrors;
   if (!Array.isArray(mirrors)) fail("mirrors must be an array.");
+  if (mirrors.length > 10) fail("Use at most 10 mirrors per book.");
   const links = new Map();
   for (const entry of [row, ...mirrors]) {
     const item = typeof entry === "string" ? { url: entry } : entry;
@@ -74,6 +102,8 @@ function readCopies(row, source, base, fail) {
 }
 
 function readCatalog(rows, source) {
+  if (Buffer.byteLength(JSON.stringify(rows) || "") > 2_000_000)
+    throw Error("Catalog exceeds 2 MB.");
   if (!Array.isArray(rows) || rows.length > 5000)
     throw new Error("Expected an array of up to 5000 books.");
   const base = source.url.startsWith("https:") ? source.url : undefined;
@@ -123,6 +153,13 @@ function readCatalog(rows, source) {
     seen.add(url);
 
     let coverUrl = text("coverUrl");
+    if (
+      coverUrl.startsWith("assets/") &&
+      !base &&
+      (!/^assets\/covers\/[\w./-]+\.(?:jpe?g|png|webp)$/i.test(coverUrl) ||
+        coverUrl.includes(".."))
+    )
+      fail("Use a JPEG, PNG or WebP file in assets/covers/.");
     if (coverUrl && !(!base && /^assets\/[\w./-]+$/.test(coverUrl))) {
       const image = httpsUrl(coverUrl, base);
       if (base && image.origin !== new URL(base).origin)
@@ -139,7 +176,7 @@ function readCatalog(rows, source) {
       title,
       author,
       isbn,
-      topic: text("topic") || "General",
+      topic: text("topic"),
       summary: text("summary"),
       cover,
       coverUrl,
@@ -199,6 +236,7 @@ function merge(records) {
         "title",
         "author",
         "year",
+        "topic",
         "publisher",
         "summary",
         "coverUrl",
@@ -208,6 +246,8 @@ function merge(records) {
     if (!key) titles.set(titleKey, book);
     for (const copy of record.copies) {
       if (links.has(copy.url)) continue;
+      if (book.copies.length >= 11)
+        throw Error("Too many mirrors for " + book.id);
       book.copies.push(copy);
       links.set(copy.url, book);
     }

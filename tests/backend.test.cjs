@@ -81,6 +81,8 @@ test("ISBN metadata and jackets are reused and respect overrides", async (t) => 
     if (options?.binary) {
       const body = Buffer.alloc(300);
       body.writeUInt16BE(0xffd8);
+      body[2] = 0xff;
+      body.writeUInt16BE(0xffd9, 298);
       return { body };
     }
     return JSON.stringify({

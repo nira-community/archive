@@ -50,9 +50,9 @@ async function request(url, method, options = {}) {
       },
       (res) => {
         res.on("error", reject);
-        if (method === "HEAD") {
+        if (method === "HEAD" || options.probe) {
           resolve(res.statusCode);
-          res.resume();
+          res.destroy();
           return;
         }
         if (options.detailed && res.statusCode === 304) {
@@ -62,6 +62,7 @@ async function request(url, method, options = {}) {
         }
         if (
           options.binary &&
+          options.coverRedirects &&
           [301, 302, 307, 308].includes(res.statusCode) &&
           (options.hops || 0) < 4
         ) {
@@ -76,6 +77,7 @@ async function request(url, method, options = {}) {
             resolve(
               request(next.href, "GET", {
                 binary: true,
+                coverRedirects: true,
                 hops: (options.hops || 0) + 1,
               }),
             );

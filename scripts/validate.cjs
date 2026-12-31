@@ -1,4 +1,5 @@
 const fs = require("node:fs");
+const { checkLocal } = require("./images.cjs");
 const { registry, readCatalog, merge } = require("./catalog.js");
 const { enrich } = require("./metadata.cjs");
 const sync = require("./sync.cjs");
@@ -12,11 +13,7 @@ async function validate() {
     throw Error("Local catalog exceeds 2 MB.");
   const books = merge(readCatalog(raw, { name: "Local", url: "./books.json" }));
   for (const book of books) {
-    if (
-      book.coverUrl.startsWith("assets/") &&
-      (!fs.existsSync(book.coverUrl) || book.coverUrl.includes(".."))
-    )
-      throw Error("Invalid cover path for " + book.id);
+    if (book.coverUrl.startsWith("assets/")) checkLocal(book.coverUrl);
   }
   if (process.argv.includes("--online")) {
     const options = { strict: true, fetch, cacheDir: ".catalog-cache" };

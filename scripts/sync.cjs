@@ -58,8 +58,16 @@ async function checkLinks(books, fetch, eligible, cacheDir) {
       copy.lastSuccess = previous[key]?.lastSuccess || null;
       copy.checkedAt = new Date().toISOString();
       try {
-        const code = await fetch(copy.url, "HEAD");
-        if (code >= 200 && code < 300) copy.status = "available";
+        let code = await fetch(copy.url, "HEAD");
+        if (code === 405 || code === 501)
+          code = await fetch(copy.url, "GET", {
+            probe: true,
+            headers: { Range: "bytes=0-0" },
+          });
+        if (code >= 200 && code < 300 && code !== 204)
+          copy.status = "available";
+        if (code === 401 || code === 403) copy.status = "denied";
+        if (code >= 500 || code === 429) copy.status = "temporary";
         if (copy.status === "available") copy.lastSuccess = copy.checkedAt;
         if (code === 404 || code === 410) copy.status = "missing";
       } catch {
@@ -74,7 +82,13 @@ async function checkLinks(books, fetch, eligible, cacheDir) {
   }
   await Promise.all(Array.from({ length: 5 }, worker));
   write(path, current);
-  const rank = { available: 0, unchecked: 1, missing: 2 };
+  const rank = {
+    available: 0,
+    unchecked: 1,
+    temporary: 2,
+    denied: 3,
+    missing: 4,
+  };
   for (const book of books)
     book.copies.sort((a, b) => rank[a.status] - rank[b.status]);
 }
@@ -111,11 +125,15 @@ async function sync(
             eligible.add(copy);
         }
     }
+    if (records.length + rows.length > 10000)
+      throw Error("Combined catalog exceeds 10,000 entries.");
     records.push(...rows);
   }
   const books = merge(records);
-  if (!books.length && failed)
-    throw new Error("No usable books. Refusing to replace the catalog.");
+  if (failed)
+    throw new Error(
+      "Source unavailable without a recent backup. Keeping the last catalog.",
+    );
   if (check) await checkLinks(books, fetch, eligible, cacheDir);
   return books;
 }
