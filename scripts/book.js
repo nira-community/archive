@@ -107,6 +107,11 @@ function renderBook(book) {
   };
   update();
   bookTools(book, books);
+  $(".contribute-links").hidden = !!book.personal;
+  const contribute =
+    "./index.html?contribute&target=" + encodeURIComponent(book.id);
+  $("#add-mirror").href = contribute + "&kind=mirror";
+  $("#fix-book").href = contribute + "&kind=correction";
   $(".downloads ul").replaceChildren(
     ...book.copies.map((copy, i) => downloadRow(copy, i, book)),
   );

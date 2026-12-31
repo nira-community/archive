@@ -1,5 +1,9 @@
 # How to Contribute
 
+The easiest way is the [contribution form](https://nira-community.github.io/archive/index.html?contribute). Choose a new book, a mirror or a correction. Preview the details, then continue to GitHub and submit the public issue for review. A GitHub account is required. Share only authorized sources and omit personal information or private links.
+
+For a pull request, follow the steps below.
+
 ## 1. Check the library
 
 [Search the archive](https://nira-community.github.io/archive/) by title or ISBN. The ISBN is the number on the book’s copyright page. You can also [search Open Library](https://openlibrary.org/search) by title and author. Match the edition, year and format.

@@ -26,6 +26,8 @@ async function prepareSite(books, options) {
     "scripts/tools.js",
     "scripts/archive.js",
     "scripts/book.js",
+    "scripts/validation.js",
+    "scripts/contribute.js",
     "scripts/library.js",
     "scripts/covers.js",
   ];
@@ -49,6 +51,7 @@ function refreshLocal(books) {
     throw new Error("A personal ID conflicts with a public book.");
   if (local.some((book) => !book.title || !book.author))
     throw Error("Personal books need title and author for offline use.");
+  for (const book of local) book.personal = true;
   const snapshot = "scripts/catalog.local.js";
   const json = JSON.stringify([...local, ...books]);
   fs.writeFileSync(

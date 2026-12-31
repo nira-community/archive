@@ -29,6 +29,21 @@ async function check(browser, width) {
   });
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
+    if (url.origin === "https://openlibrary.org") {
+      return route.fulfill({
+        headers: { "Access-Control-Allow-Origin": "*" },
+        json: {
+          "ISBN:9781484200773": {
+            title: "Lookup example",
+            authors: [{ name: "First Author" }],
+            publishers: [{ name: "Test Press" }],
+            publish_date: "April 2018",
+          },
+        },
+      });
+    }
+    if (url.origin === "https://covers.openlibrary.org")
+      return route.fulfill({ path: path.join(site, "assets/fav.jpg") });
     if (url.origin !== "https://archive.test") {
       errors.push(url.origin);
       return route.abort();
@@ -149,7 +164,56 @@ async function check(browser, width) {
   await page.getByRole("heading", { name: "Access and copyright" }).waitFor();
   await page.click(".guide .primary");
   assert.ok(page.url().endsWith("?contribute"));
-  await page.waitForSelector(".guide");
+  const preview = async () => {
+    await page.click("#proposal [type=submit]");
+    await page.waitForSelector("#draft");
+    await fits();
+    const draft = new URL(await page.getAttribute("#draft", "href"));
+    assert.equal(
+      draft.origin + draft.pathname,
+      "https://github.com/nira-community/archive/issues/new",
+    );
+    return draft.searchParams.get("body");
+  };
+  await page.waitForSelector("#proposal [type=submit]:enabled");
+  await page.fill("[name=isbn]", "9781484200773");
+  await page.getByText(/Check the details from Open Library/).waitFor();
+  await page.fill("[name=link]", "https://example.org/fixture.pdf");
+  const body = await preview();
+  assert.match(body, /First Author · Test Press · 2018/);
+  assert.match(body, /PDF · https:\/\/example.org\/fixture.pdf/);
+  await page.fill("[name=link]", "https://example.org/?token=example");
+  assert.equal(await page.isVisible("#review"), false);
+  await page.click("#proposal [type=submit]");
+  await page.waitForSelector("#proposal-error:not(:empty)");
+  await page.fill("[name=isbn]", "9780306406157");
+  await page.getByText(/No details available/).waitFor();
+  assert.equal(await page.inputValue("[name=bookTitle]"), "");
+  await page.fill("[name=isbn]", "");
+  await page.fill("[name=bookTitle]", "Manual entry");
+  await page.fill("[name=author]", "Example");
+  await page.fill("[name=link]", "https://example.org/other.epub");
+  assert.match(await preview(), /Manual entry/);
+  if (sample.isbn) {
+    await page.fill("[name=isbn]", sample.isbn);
+    await page.click("#duplicate button");
+    assert.equal(await page.inputValue("[name=target]"), sample.id);
+    assert.ok((await preview()).includes(sample.id));
+  }
+  await page.goto(root + "?book=" + sample.id);
+  await page.click("#add-mirror");
+  await page.waitForSelector("#proposal [type=submit]:enabled");
+  assert.equal(await page.inputValue("[name=target]"), sample.id);
+  assert.equal(await page.inputValue("[name=kind]"), "mirror");
+  await page.goto(root + "?book=" + sample.id);
+  await page.click("#fix-book");
+  await page.waitForSelector("[name=notes]");
+  assert.equal(await page.inputValue("[name=target]"), sample.id);
+  await page.fill("[name=notes]", "Please correct the year");
+  const correction = await preview();
+  assert.ok(correction.includes(sample.id));
+  assert.ok(correction.includes("Please correct the year"));
+  assert.ok(!correction.includes(sample.copies[0].url));
   await fits();
   await page.click("#theme");
   await page.click("#library");

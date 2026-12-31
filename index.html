@@ -5,7 +5,7 @@
         <meta name="referrer" content="no-referrer" />
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+            content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://covers.openlibrary.org; connect-src 'self' https://openlibrary.org; base-uri 'none'; form-action 'none'; object-src 'none'"
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Nira’s Archive</title>
@@ -25,6 +25,8 @@
         <script defer src="scripts/covers.js"></script>
         <script defer src="scripts/tools.js"></script>
         <script defer src="scripts/book.js"></script>
+        <script defer src="scripts/validation.js"></script>
+        <script defer src="scripts/contribute.js"></script>
         <script defer src="scripts/archive.js"></script>
     </head>
     <body>
@@ -216,66 +218,72 @@
         </template>
         <template id="contribute-page">
             <a class="back-link" href="./index.html">← Back to library</a>
-            <article class="guide">
-                <h1>Contribute a book</h1>
-                <p>
-                    You can add a book or fix a link with a GitHub account and a
-                    browser. We especially welcome older programming books.
-                </p>
-                <h2>1. Check the edition</h2>
-                <p>
-                    <a href="./index.html">Search the library</a> by title or
-                    ISBN, the number on the copyright page. If the same edition
-                    is already listed, add a mirror (another link to that
-                    edition). For a different edition, add a new entry.
-                </p>
-                <h2>2. Add your link</h2>
-                <p>
-                    Open your link in a private browser window. Make sure it
-                    works without signing in. Then
-                    <a
-                        href="https://github.com/nira-community/archive/edit/main/data/books.json"
-                        >edit books.json on GitHub</a
-                    >. If GitHub asks you to fork the repository, choose that
-                    option to make your own working copy.
-                </p>
-                <p>
-                    <strong>New book</strong> · Put a comma after the last
-                    <code>}</code> and paste this example before the final
-                    <code>]</code>. Replace the ISBN and link with yours.
-                </p>
-                <pre><code>{
-  "isbn": "9781484200773",
-  "url": "https://example.org/book.pdf"
-}</code></pre>
-                <p>
-                    If you can’t find an ISBN, use <code>"title"</code> and
-                    <code>"author"</code> instead. The archive generates the ID
-                    and looks up the cover.
-                </p>
-                <p>
-                    <strong>Mirror</strong> · Keep the original link. Add a
-                    comma after the last field in the existing entry, then add
-                    this line before its closing <code>}</code>.
-                </p>
-                <pre><code>"mirrors": ["https://example.net/book.pdf"]</code></pre>
-                <p>
-                    If there’s already a <code>mirrors</code> list, add your
-                    link inside its brackets, separated by a comma.
-                </p>
-                <h2>3. Send it for review</h2>
-                <p>
-                    Choose <strong>Commit changes</strong>, describe your edit
-                    and save it on a new branch. Select
-                    <strong>Create pull request</strong> to ask a maintainer to
-                    review your change. The listing appears after approval,
-                    merge and publication.
-                </p>
-                <a
-                    class="primary"
-                    href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md"
-                    >See examples and optional fields</a
-                >
+            <article class="guide contribution">
+                <h1>Contribute to the archive</h1>
+                <p>Suggest a change for a maintainer to review. You’ll need a GitHub account to submit it.</p>
+                <form id="proposal">
+                    <label>What would you like to do?
+                        <select name="kind">
+                            <option value="book">Add a book</option>
+                            <option value="mirror">Add a mirror</option>
+                            <option value="correction">Suggest a correction</option>
+                        </select>
+                    </label>
+                    <fieldset id="existing" hidden disabled>
+                        <label>Choose a book
+                            <select name="target" required>
+                                <option value="">Select an edition</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                    <fieldset id="new-book">
+                        <label>ISBN (optional)
+                            <input name="isbn" maxlength="24" placeholder="10 or 13 digits" aria-describedby="lookup" />
+                        </label>
+                        <small id="lookup" role="status">A valid ISBN looks up details on Open Library. You can also enter them below.</small>
+                        <div class="fields">
+                            <label>Title<input name="bookTitle" maxlength="180" /></label>
+                            <label>Author<input name="author" maxlength="150" /></label>
+                            <label>Publisher (optional)<input name="publisher" maxlength="120" /></label>
+                            <label>Year (optional)<input name="year" pattern="[0-9]{4}" maxlength="4" inputmode="numeric" placeholder="YYYY" /></label>
+                        </div>
+                        <div id="duplicate" hidden>
+                            <p role="status"></p>
+                            <button type="button" class="primary">Add a mirror instead</button>
+                        </div>
+                    </fieldset>
+                    <fieldset id="source-fields">
+                        <label>Public book link
+                            <input name="link" type="url" maxlength="800" required placeholder="https://" aria-describedby="link-help" />
+                        </label>
+                        <small id="link-help">Use an authorized, public HTTPS source. Check that it opens without signing in.</small>
+                        <label>Format
+                            <select name="format">
+                                <option value="">Auto-detect</option>
+                                <option>PDF</option><option>EPUB</option><option value="WEB">Web page</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                    <fieldset id="correction" hidden disabled>
+                        <label>What needs fixing?
+                            <textarea name="notes" rows="4" required maxlength="700" placeholder="Describe the error and your suggested change."></textarea>
+                        </label>
+                    </fieldset>
+                    <small>GitHub issues are public. Leave out personal details and private links.</small>
+                    <p id="proposal-error" role="alert"></p>
+                    <button class="primary" type="submit" disabled>Preview contribution</button>
+                </form>
+                <section id="review" hidden aria-labelledby="review-heading">
+                    <h2 id="review-heading" tabindex="-1">Review your contribution</h2>
+                    <div class="preview-book"></div>
+                    <p id="proposal-detail"></p>
+                    <p>Review the draft on GitHub and choose Create to send it. Nothing has been submitted yet.</p>
+                    <a class="primary" id="draft" target="_blank" rel="noopener noreferrer">Continue to GitHub ↗</a>
+                </section>
+                <details class="advanced">
+                    <summary>Advanced contribution</summary>
+                    <p>Prefer a pull request or want to register a catalog? <a href="https://github.com/nira-community/archive/blob/main/CONTRIBUTING.md">Read the contributor guide</a>.</p>
+                </details>
             </article>
         </template>
         <template id="book-page">
@@ -300,6 +308,10 @@
                 <h2>Downloads</h2>
                 <p class="check-note"></p>
                 <ul></ul>
+                <div class="contribute-links">
+                    <a id="add-mirror">Add a mirror</a>
+                    <a id="fix-book">Suggest a correction</a>
+                </div>
             </section>
         </template>
         <template id="download-row">

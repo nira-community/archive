@@ -309,6 +309,19 @@ async function start() {
     $("#library").setAttribute("aria-pressed", "false");
     $("#" + guide).setAttribute("aria-current", "page");
     $("main").replaceChildren($("#" + guide + "-page").content.cloneNode(true));
+    if (guide === "contribute") {
+      try {
+        books = await loadLibrary();
+      } catch {
+        $("#proposal-error").textContent =
+          "Catalog unavailable. Reload to check editions or use the advanced guide.";
+        return;
+      }
+      setupContribution(
+        books.filter((book) => !book.personal),
+        params,
+      );
+    }
     return;
   }
   if (bookId !== null && !document.body.dataset.book) $("main").hidden = true;

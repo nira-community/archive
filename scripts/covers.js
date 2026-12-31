@@ -73,8 +73,9 @@ function motif(number) {
   }
 }
 // Keep the generated cover until a locally cached image loads.
-function loadCover(cover, book) {
-  if (!book.coverUrl || book.coverUrl.startsWith("https:")) return;
+function loadCover(cover, book, previewUrl) {
+  if (!previewUrl && (!book.coverUrl || book.coverUrl.startsWith("https:")))
+    return;
   const image = new Image();
   image.alt = "";
   image.loading = "lazy";
@@ -89,7 +90,7 @@ function loadCover(cover, book) {
     image.style.visibility = "visible";
     cover.replaceChildren(image);
   };
-  image.src = book.coverUrl;
+  image.src = previewUrl || book.coverUrl;
   cover.append(image);
 }
 function jacket(book) {
