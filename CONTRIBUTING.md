@@ -1,8 +1,4 @@
-# Contribute to Nira’s Archive
-
-Help someone find an older programming book. You only need a GitHub account and a browser.
-
-Share an official link, a public-domain book or a copy you have permission to distribute. Check that the link opens in a private window without signing in. Never include passwords or temporary access tokens.
+# How to Contribute
 
 ## 1. Check the library
 
