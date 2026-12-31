@@ -1,6 +1,5 @@
 [
   {
-    "id": "csapp-2",
     "isbn": "9780136108047",
     "topic": "Systems",
     "format": "EPUB",
@@ -8,7 +7,6 @@
     "summary": "How C programs map to machine instructions, memory and operating system services."
   },
   {
-    "id": "csapp-3",
     "isbn": "9780134092669",
     "topic": "Systems",
     "format": "PDF",
@@ -16,7 +14,6 @@
     "summary": "Explore x86-64 code, processor architecture, caches and concurrent programs."
   },
   {
-    "id": "rtr-4",
     "isbn": "9781138627000",
     "topic": "Graphics",
     "format": "EPUB",
@@ -24,7 +21,6 @@
     "summary": "The graphics pipeline, shading, lighting and techniques for interactive rendering."
   },
   {
-    "id": "ray-tracer",
     "isbn": "9781680502718",
     "topic": "Graphics",
     "format": "EPUB",
@@ -32,7 +28,6 @@
     "summary": "Build a ray tracer one test at a time, from intersections to reflections and refraction."
   },
   {
-    "id": "cpp-tour-3",
     "isbn": "9780136871118",
     "topic": "Languages",
     "format": "EPUB",
@@ -42,7 +37,6 @@
     "summary": "A guided tour of C++20 language features and the standard library."
   },
   {
-    "id": "ostep-pdf",
     "isbn": "9781985086593",
     "topic": "Systems",
     "format": "PDF",

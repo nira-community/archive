@@ -30,7 +30,7 @@ Open Library fills in the title, author, publisher, year and cover when availabl
 
 Set `name` on a book to label its link. The default is the source name in [data/sources.json](data/sources.json). Put any corrections directly in the book entry in `data/books.json`.
 
-Changing the URL keeps bookmarks intact. Without an ISBN, the title, author and year determine the book ID. Set a unique `id` from the start if those fields may change.
+Omit `id`. The build generates it from the ISBN or, when there is no ISBN, from the title, author and year. Changing a download URL or adding mirrors keeps bookmarks intact.
 
 ## Add a mirror
 
