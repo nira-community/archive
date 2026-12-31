@@ -12,7 +12,7 @@
         <title>Nira’s Archive</title>
         <meta
             name="description"
-            content="Explore older programming books by title, author, topic and ISBN in Nira’s Archive."
+            content="Yet another digital programming book preservation site."
         />
         <!-- metadata:end -->
         <link rel="icon" href="assets/fav.jpg" />
@@ -303,15 +303,29 @@
                                     placeholder="YYYY"
                             /></label>
                         </div>
-                        <label>Topic
-                            <input name="topic" maxlength="80" required
-                                aria-describedby="topic-help" placeholder="Operating Systems" />
+                        <label
+                            >Topic
+                            <input
+                                name="topic"
+                                maxlength="80"
+                                required
+                                aria-describedby="topic-help"
+                                placeholder="Operating Systems"
+                            />
                         </label>
-                        <small id="topic-help">Enter one short tag in title case, like Graphics or Machine Learning. Leave out # and commas.</small>
-                        <label>Summary
-                            <textarea name="summary" rows="5" maxlength="4096"
+                        <small id="topic-help"
+                            >Enter one short tag in title case, like Graphics or
+                            Machine Learning. Leave out # and commas.</small
+                        >
+                        <label
+                            >Summary
+                            <textarea
+                                name="summary"
+                                rows="5"
+                                maxlength="4096"
                                 placeholder="Briefly describe what the book covers."
-                                required></textarea>
+                                required
+                            ></textarea>
                         </label>
                         <div id="duplicate" hidden>
                             <p role="status"></p>
@@ -380,7 +394,11 @@
                     <section id="catalog-snippet" hidden>
                         <div class="snippet-heading">
                             <h3>JSON for data/books.json</h3>
-                            <button type="button" class="primary" id="copy-json">
+                            <button
+                                type="button"
+                                class="primary"
+                                id="copy-json"
+                            >
                                 Copy JSON
                             </button>
                         </div>
