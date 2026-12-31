@@ -80,9 +80,7 @@ async function loadLibrary() {
         );
       document.head.append(script);
     });
-    return window.localBooks[0]?.searchText
-      ? window.localBooks
-      : indexBooks(window.localBooks);
+    return window.localBooks;
   }
   const response = await fetch("data/catalog.json", { cache: "no-cache" });
   if (!response.ok)
@@ -90,9 +88,8 @@ async function loadLibrary() {
       "Could not load data/catalog.json (" + response.status + ").",
     );
   const records = await response.json();
-  if (!records[0]?.searchText) return indexBooks(records);
   if (
-    records.length >= 200 &&
+    records[0]?.indexVersion &&
     !new URLSearchParams(location.search).has("book")
   ) {
     try {

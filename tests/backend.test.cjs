@@ -16,7 +16,7 @@ function cache(t) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
-test("stable IDs and legacy bookmarks survive migration", () => {
+test("IDs without ISBNs survive URL and capitalization changes", () => {
   const [a, b, c] = readCatalog(
     [
       sample,
@@ -27,20 +27,14 @@ test("stable IDs and legacy bookmarks survive migration", () => {
   );
   assert.equal(a.id, b.id);
   assert.equal(merge([a, b, c]).length, 2);
-  assert.ok(
-    merge([a, b])[0].aliases.includes(
-      source.url + "#https://example.org/new.pdf",
-    ),
-  );
+  assert.equal(merge([a, b])[0].copies.length, 2);
 });
-test("generated IDs preserve old book links and ignore custom IDs", () => {
+test("ISBN IDs are consistent across sources and ignore custom IDs", () => {
   const row = { isbn: "9781680502718", url: "https://example.org/book.epub" };
   const [book] = readCatalog([row], { name: "Nira", url: "./books.json" });
   assert.equal(book.id, "isbn-9781680502718");
-  assert.ok(book.aliases.includes("ray-tracer"));
   const [hosted] = readCatalog([{ ...row, id: "custom" }], source);
   assert.equal(hosted.id, book.id);
-  assert.ok(hosted.aliases.includes(source.url + "#custom"));
 });
 
 test("equivalent ISBNs merge while other editions remain separate", () => {

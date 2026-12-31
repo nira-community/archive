@@ -202,20 +202,8 @@ async function start() {
   if (bookId !== null) $("main").hidden = true;
   try {
     books = await loadLibrary();
-    let migrated = false;
-    for (const book of books)
-      for (const alias of book.aliases || [])
-        if (saved.delete(alias)) {
-          saved.add(book.id);
-          migrated = true;
-        }
-    if (migrated) persist();
     if (bookId !== null) {
-      renderBook(
-        books.find(
-          (book) => book.id === bookId || book.aliases?.includes(bookId),
-        ),
-      );
+      renderBook(books.find((book) => book.id === bookId));
       return;
     }
     populateTopics();

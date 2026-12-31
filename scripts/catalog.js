@@ -1,16 +1,6 @@
 // Convert contributor records to plain data before anything reaches the browser.
 const { hash } = require("./cache.cjs");
 
-// One-time compatibility map for the six links published before automatic IDs.
-const oldBookmarks = {
-  "isbn-9780136108047": "csapp-2",
-  "isbn-9780134092669": "csapp-3",
-  "isbn-9781138627000": "rtr-4",
-  "isbn-9781680502718": "ray-tracer",
-  "isbn-9780136871118": "cpp-tour-3",
-  "isbn-9781985086593": "ostep-pdf",
-};
-
 function httpsUrl(value, base) {
   const url = new URL(value, base);
   if (
@@ -132,12 +122,6 @@ function readCatalog(rows, source) {
     if (seen.has(url)) fail("Duplicate link.");
     seen.add(url);
 
-    const prefix = base ? source.url + "#" : "";
-    const aliases = [prefix + url];
-    if (source.url === "./books.json" && oldBookmarks[id])
-      aliases.push(oldBookmarks[id]);
-    const legacyId = text("id");
-    if (base && legacyId) aliases.push(prefix + legacyId);
     let coverUrl = text("coverUrl");
     if (coverUrl && !(!base && /^assets\/[\w./-]+$/.test(coverUrl))) {
       const image = httpsUrl(coverUrl, base);
@@ -150,7 +134,6 @@ function readCatalog(rows, source) {
       fail("Invalid cover number.");
     return {
       id,
-      aliases,
       year,
       publisher: text("publisher"),
       title,
@@ -211,9 +194,6 @@ function merge(records) {
       books.push(book);
     }
     if (existing) {
-      book.aliases = [
-        ...new Set([...book.aliases, record.id, ...record.aliases]),
-      ].filter((id) => id !== book.id);
       for (const field of [
         "isbn",
         "title",
