@@ -13,7 +13,6 @@
         <link rel="stylesheet" href="style/archive.css" />
         <link rel="stylesheet" href="style/books.css" />
         <script defer src="scripts/library.js"></script>
-        <script defer src="scripts/reader.js"></script>
         <script defer src="scripts/covers.js"></script>
         <script defer src="scripts/book.js"></script>
         <script defer src="scripts/archive.js"></script>
@@ -164,27 +163,8 @@
                     <strong></strong>
                     <span></span>
                 </div>
-                <div class="actions">
-                    <button class="preview"></button>
-                    <a class="primary" target="_blank" rel="noopener noreferrer"></a>
-                </div>
+                <a class="primary" target="_blank" rel="noopener noreferrer"></a>
             </li>
         </template>
-        <dialog id="reader">
-            <button
-                class="icon close"
-                data-icon="close"
-                aria-label="Close"
-            ></button
-            ><a target="_blank" rel="noopener noreferrer">Downloads ↗</a>
-            <select hidden aria-label="EPUB section"></select>
-            <div class="chapter" hidden tabindex="0"></div>
-            <iframe
-                hidden
-                title="PDF preview"
-                referrerpolicy="no-referrer"
-                allowfullscreen
-            ></iframe>
-        </dialog>
     </body>
 </html>

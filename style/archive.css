@@ -35,7 +35,6 @@ nav,
 .shelf-heading,
 .view-switch,
 .search,
-.actions,
 .footer-inner {
   display: flex;
   align-items: center;
@@ -107,14 +106,12 @@ nav button[aria-pressed="true"] {
   background: var(--line);
 }
 .source-link,
-#info a,
-#reader a {
+#info a {
   color: var(--accent);
   font-size: var(--fs-xs);
 }
 .source-link:hover,
-#info a:hover,
-#reader a:hover {
+#info a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
   color: var(--accent);
@@ -264,12 +261,7 @@ h2 {
 p {
   color: var(--muted);
 }
-.actions {
-  gap: 18px;
-  flex-wrap: wrap;
-}
 .primary,
-.preview,
 #more {
   background: var(--bg-raised);
   color: var(--ink);
@@ -278,21 +270,9 @@ p {
   padding: 6px 12px;
 }
 .primary:hover,
-.preview:hover,
 #more:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
-#reader {
-  width: 94%;
-  height: 94%;
-  padding: 14px;
-}
-iframe {
-  width: 100%;
-  height: calc(100% - 40px);
-  border: none;
-  margin-top: 12px;
 }
 @media (max-width: 780px) {
   .tools {
@@ -348,24 +328,6 @@ iframe {
   h2 {
     font-size: 1.25rem;
   }
-}
-
-#reader select {
-  margin-left: 12px;
-  min-width: 0;
-  max-width: 45%;
-  padding: 0 6px;
-  height: 34px;
-}
-.chapter {
-  max-width: 72ch;
-  margin: 16px auto 0;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  height: calc(100% - 54px);
-  font: 18px/1.7 var(--font-sans);
-  padding: 0 16px;
 }
 
 #more {

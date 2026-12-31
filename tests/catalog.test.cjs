@@ -75,16 +75,15 @@ test("check links, prefer live copies and survive contributor outages", async ()
 
 const { indexBooks, findBooks } = require("../scripts/library.js");
 
-test("copy metadata only describes its host, format, preview and link health", () => {
+test("copy metadata only describes its host, format and link health", () => {
   const [item] = readCatalog(
-    [{ ...book, preview: false, extra: "ignored" }],
+    [{ ...book, extra: "ignored" }],
     sources[0],
   );
   assert.deepEqual(item.copies[0], {
     name: "One",
     url: "https://one.example.org/library/books/notes.pdf",
     format: "PDF",
-    preview: false,
     status: "unchecked",
   });
 });
@@ -123,17 +122,13 @@ test("community books can link to sharing pages and named mirrors", () => {
   const [item] = readCatalog([row], { name: "Community", url: "./books.json" });
   assert.equal(item.copies[0].url, drive);
   assert.deepEqual(
-    item.copies.map((c) => [c.format, c.preview]),
-    [
-      ["WEB", false],
-      ["PDF", true],
-      ["EPUB", true],
-    ],
+    item.copies.map((c) => c.format),
+    ["WEB", "PDF", "EPUB"],
   );
   assert.equal(item.copies[2].name, "Backup");
   assert.equal(
-    readCatalog([{ ...row, format: "PDF" }], sources[0])[0].copies[0].preview,
-    false,
+    readCatalog([{ ...row, format: "PDF" }], sources[0])[0].copies[0].format,
+    "PDF",
   );
   for (const mirrors of ["bad", [null], ["javascript:bad()"], [{ file: "" }]]) {
     assert.throws(() => readCatalog([{ ...row, mirrors }], sources[0]));

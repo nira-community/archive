@@ -48,7 +48,7 @@ A mirror is another link to the **same edition**. Add `mirrors` to the existing 
 }
 ```
 
-Sharing links open on the provider’s site. Direct PDF and EPUB links offer previews. Set `"preview": false` on a book or named mirror if its host blocks previews.
+Each link opens on its host. For sharing pages, specify `format` as `PDF` or `EPUB` to show the file type.
 
 ## ISBN and covers
 

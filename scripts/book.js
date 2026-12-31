@@ -8,7 +8,6 @@ const linkStatus = {
 function downloadRow(copy, index) {
   const row = $("#download-row").content.firstElementChild.cloneNode(true);
   const link = row.querySelector("a");
-  const preview = row.querySelector(".preview");
   const host = new URL(copy.url).hostname;
   const name = copy.name === host ? host : copy.name + " · " + host;
   row.querySelector("strong").textContent = name;
@@ -32,10 +31,6 @@ function downloadRow(copy, index) {
       (index + 1) +
       ")",
   );
-  preview.hidden =
-    !copy.preview || copy.format === "WEB" || copy.status === "missing";
-  preview.textContent = copy.format === "EPUB" ? "Read EPUB" : "Preview PDF";
-  preview.onclick = () => openReader(copy);
   return row;
 }
 

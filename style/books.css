@@ -257,11 +257,8 @@ small {
   display: block;
   font-size: var(--fs-xs);
 }
-.downloads .actions {
-  flex: none;
-  gap: 10px;
-}
 .downloads .primary {
+  flex: none;
   color: var(--accent);
 }
 @media (max-width: 650px) {
@@ -304,8 +301,5 @@ small {
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
-  }
-  .downloads .actions {
-    flex-wrap: wrap;
   }
 }

@@ -34,7 +34,7 @@ function registry(rows) {
   });
 }
 
-// A mirror may be a plain URL or an object with its own format and preview settings.
+// A mirror may be a plain URL or an object with its own format and name.
 function readCopies(row, source, base, fail) {
   const mirrors = row.mirrors === undefined ? [] : row.mirrors;
   if (!Array.isArray(mirrors)) fail("mirrors must be an array.");
@@ -59,10 +59,6 @@ function readCopies(row, source, base, fail) {
         ? extension || "WEB"
         : String(item.format).toUpperCase();
     if (!["PDF", "EPUB", "WEB"].includes(format)) fail("Unknown format.");
-    if (item.preview !== undefined && typeof item.preview !== "boolean")
-      fail("preview must be true or false.");
-    // A sharing page may be labelled PDF or EPUB without serving the file itself.
-    const preview = format !== "WEB" && (item.preview ?? extension === format);
     const name = item.name ?? (entry === row ? source.name : link.hostname);
     if (typeof name !== "string" || !name.trim() || name.length > 80)
       fail("Invalid source name.");
@@ -70,7 +66,6 @@ function readCopies(row, source, base, fail) {
       name: name.trim(),
       url: link.href,
       format,
-      preview,
       status: "unchecked",
     });
   }

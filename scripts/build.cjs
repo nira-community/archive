@@ -20,8 +20,6 @@ async function prepareSite(books, options) {
     "scripts/book.js",
     "scripts/library.js",
     "scripts/covers.js",
-    "scripts/reader.js",
-    "scripts/vendor",
   ];
   for (const file of files)
     fs.cpSync(file, path.join("_site", file), { recursive: true });
