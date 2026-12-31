@@ -65,4 +65,4 @@ After your pull request is merged, the daily build picks up changes to your host
 
 ## Submit your change
 
-Check the links in a private browser window, then open a pull request. Run `node scripts/validate.cjs --online` to check catalogs and ISBN lookups locally. VS Code suggests fields as you edit.
+Check the links in a private browser window, then open a pull request. Run `node scripts/validate.cjs --online` to check catalogs and ISBN lookups locally.

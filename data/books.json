@@ -1,1 +1,74 @@
-[]
+[
+  {
+    "id": "csapp-2",
+    "title": "Computer Systems: A Programmer’s Perspective (2nd ed.)",
+    "author": "Randal E. Bryant & David R. O’Hallaron",
+    "topic": "Systems",
+    "isbn": "9780136108047",
+    "format": "EPUB",
+    "summary": "How C programs map to machine instructions, memory and operating system services.",
+    "cover": 6,
+    "url": "https://drive.google.com/file/d/1nSXowe0PAIPWG_RAd9tzmggStc9ke_Fk/view",
+    "preview": false
+  },
+  {
+    "id": "csapp-3",
+    "title": "Computer Systems: A Programmer’s Perspective (3rd ed.)",
+    "author": "Randal E. Bryant & David R. O’Hallaron",
+    "topic": "Systems",
+    "isbn": "9780134092669",
+    "format": "PDF",
+    "summary": "Explore x86-64 code, processor architecture, caches and concurrent programs.",
+    "cover": 0,
+    "url": "https://drive.google.com/file/d/1LmgIHSdK9k8_vlYrCLrLCXwC3U8trci8/view",
+    "preview": false
+  },
+  {
+    "id": "rtr-4",
+    "title": "Real-Time Rendering (4th ed.)",
+    "author": "Tomas Akenine-Möller, Eric Haines, Naty Hoffman, Angelo Pesce, Michał Iwanicki & Sébastien Hillaire",
+    "topic": "Graphics",
+    "isbn": "9781138627000",
+    "format": "EPUB",
+    "summary": "The graphics pipeline, shading, lighting and techniques for interactive rendering.",
+    "cover": 3,
+    "url": "https://drive.google.com/file/d/1yW8ouasXmfVYA4veXQtuIMPm_CQD7X9C/view",
+    "preview": false
+  },
+  {
+    "id": "ray-tracer",
+    "title": "The Ray Tracer Challenge",
+    "author": "Jamis Buck",
+    "topic": "Graphics",
+    "isbn": "9781680502718",
+    "format": "EPUB",
+    "summary": "Build a ray tracer one test at a time, from intersections to reflections and refraction.",
+    "cover": 1,
+    "url": "https://drive.google.com/file/d/1Gh6hH3eVvLAl1CEEjXVk0JlVDx3ZMvUw/view",
+    "preview": false
+  },
+  {
+    "id": "cpp-tour-3",
+    "title": "A Tour of C++ (3rd ed.)",
+    "author": "Bjarne Stroustrup",
+    "topic": "Languages",
+    "isbn": "9780136871118",
+    "format": "EPUB",
+    "summary": "A guided tour of C++20 language features and the standard library.",
+    "cover": 4,
+    "url": "https://drive.google.com/file/d/1HJemrdqg7Uu6KFbtPOauhaC6LJTlWApA/view",
+    "preview": false
+  },
+  {
+    "id": "ostep-pdf",
+    "title": "Operating Systems: Three Easy Pieces",
+    "author": "Remzi H. Arpaci-Dusseau & Andrea C. Arpaci-Dusseau",
+    "topic": "Systems",
+    "isbn": "9781985086593",
+    "format": "PDF",
+    "summary": "The 2018 PDF edition covering virtualization, concurrency and persistence.",
+    "cover": 8,
+    "url": "https://drive.google.com/file/d/17US0O1rBQQqPWL8_pjG8WXEhXDAl9Oqr/view",
+    "preview": false
+  }
+]
