@@ -38,9 +38,9 @@
     "url": "https://drive.google.com/file/d/17US0O1rBQQqPWL8_pjG8WXEhXDAl9Oqr/view"
   },
   {
-  "isbn": "9780123704979",
-  "topic": "Computer Architecture",
-  "format": "PDF",
-  "url": "https://github.com/last-genius/comp_arch_list/blob/master/books/Digital%20Design%20and%20Computer%20Architecture.%20ARM%20Edition%20by%20Sarah%20Harris,%20David%20Harris.pdf"
-  },
+    "isbn": "9780123704979",
+    "topic": "Computer Architecture",
+    "format": "PDF",
+    "url": "https://github.com/last-genius/comp_arch_list/blob/master/books/Digital%20Design%20and%20Computer%20Architecture.%20ARM%20Edition%20by%20Sarah%20Harris,%20David%20Harris.pdf"
+  }
 ]
